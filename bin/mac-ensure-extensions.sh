@@ -38,9 +38,6 @@ fi
 REQUIRED_EXTENSIONS=(
     "user-theme@gnome-shell-extensions.gcampax.github.com"
     "ubuntu-appindicators@ubuntu.com"
-    "compiz-alike-magic-lamp-effect@hermes83.github.com"
-    "Rounded_Corners@lennart-k"
-    "macw1y-touchpad-gestures@mactheme"
     "desktop-widgets@r3nhick"
     "custom-command-toggle@storageb.github.com"
     "volume-percentage-quick-settings@imdarktom"
@@ -49,15 +46,28 @@ REQUIRED_EXTENSIONS=(
     "dash2dock-motion@unmade.space"
     "top-bar-organizer@julian.gse.jsts.xyz"
     "run-cmd@custom.extension"
-    "cupertino-dock-lite@rinzler69-wastaken.github.com"
     "wack-lockscreen-clock@rinzler69-wastaken.github.com"
     "ding@rastersoft.com"
     "eval-helper@mactheme"
     "blur-my-shell@aunetx"
-    "liquid-glass@thinkingcoding1231.gmail.com"
     "appmenu@ChathurangaBW.github.io"
     "kiwi@kemma"
 )
+
+# User opt-out: extensions listed in ~/.config/macw1y/disabled-extensions
+# (one UUID per line, # comments allowed) are never re-enabled by this script.
+USER_DISABLED_FILE="$HOME/.config/macw1y/disabled-extensions"
+if [ -f "$USER_DISABLED_FILE" ]; then
+    mapfile -t USER_DISABLED < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$USER_DISABLED_FILE" | grep -v '^$')
+    _filtered=()
+    for ext in "${REQUIRED_EXTENSIONS[@]}"; do
+        printf '%s\n' "${USER_DISABLED[@]}" | grep -qxF "$ext" || _filtered+=("$ext")
+    done
+    REQUIRED_EXTENSIONS=("${_filtered[@]}")
+    for ext in "${USER_DISABLED[@]}"; do
+        LD_PRELOAD= gnome-extensions disable "$ext" 2>/dev/null || true
+    done
+fi
 
 for ext in "${REQUIRED_EXTENSIONS[@]}"; do
     staged_update="$HOME/.local/share/gnome-shell/extension-updates/$ext"
