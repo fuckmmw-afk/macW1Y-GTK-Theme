@@ -1442,7 +1442,7 @@ const PrivacyIndicator = GObject.registerClass({
         }, this);
 
         this._pollCameraDevices();
-        this._camPollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2500, () => {
+        this._camPollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 15000, () => {
             if (this._destroyed) {
                 this._camPollId = 0;
                 return GLib.SOURCE_REMOVE;

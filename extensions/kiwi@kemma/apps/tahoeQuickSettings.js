@@ -2440,7 +2440,7 @@ function _privacyStart(state) {
 
 
     try {
-        state.privTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 4, () => {
+        state.privTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
             if (!_panel)
                 return GLib.SOURCE_REMOVE;
             _privacyMicSync();

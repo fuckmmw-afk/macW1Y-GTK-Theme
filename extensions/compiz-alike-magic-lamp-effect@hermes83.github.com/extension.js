@@ -26,6 +26,7 @@
 
 import Clutter from 'gi://Clutter';
 import Graphene from 'gi://Graphene';
+import Mtk from 'gi://Mtk';
 
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -143,13 +144,39 @@ function makeLamp(proxy, content, rect, icon, settings) {
     const count = Math.min(length, 96, Math.max(24, Math.round(tiles * 4)));
     const wave = settings.EFFECT.get() === 'sine';
     const strips = [];
+    // Give every strip its own sub-texture of the snapshot instead of a
+    // clipped child: a clip under a projective transform forces a stencil
+    // clip per strip per frame, which kept the animation well below 60 fps
+    // on integrated GPUs. Falls back to the clipped path if needed.
+    let texture = null;
+    try { texture = content.get_texture?.() ?? null; } catch (_) {}
+    const sx = texture ? texture.get_width() / rect.width : 1;
+    const sy = texture ? texture.get_height() / rect.height : 1;
     for (let i = 0; i < count; i++) {
         const start = Math.round(i * length / count);
         const span = Math.round((i + 1) * length / count) - start;
-        const strip = new Clutter.Actor({width: vertical ? breadth : span,
-            height: vertical ? span : breadth, clip_to_allocation: true});
-        strip.add_child(new Clutter.Actor({content, x: vertical ? 0 : -start,
-            y: vertical ? -start : 0, width: rect.width, height: rect.height}));
+        let strip = null;
+        if (texture) {
+            try {
+                const clip = new Mtk.Rectangle({
+                    x: Math.round((vertical ? 0 : start) * sx),
+                    y: Math.round((vertical ? start : 0) * sy),
+                    width: Math.max(1, Math.round((vertical ? rect.width : span) * sx)),
+                    height: Math.max(1, Math.round((vertical ? span : rect.height) * sy)),
+                });
+                strip = new Clutter.Actor({width: vertical ? breadth : span,
+                    height: vertical ? span : breadth,
+                    content: Clutter.TextureContent.new_from_texture(texture, clip)});
+            } catch (_) {
+                strip = null;
+            }
+        }
+        if (!strip) {
+            strip = new Clutter.Actor({width: vertical ? breadth : span,
+                height: vertical ? span : breadth, clip_to_allocation: true});
+            strip.add_child(new Clutter.Actor({content, x: vertical ? 0 : -start,
+                y: vertical ? -start : 0, width: rect.width, height: rect.height}));
+        }
         proxy.add_child(strip);
         strips.push({strip, start, span, matrix: new Graphene.Matrix()});
     }

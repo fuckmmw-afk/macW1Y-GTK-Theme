@@ -38,6 +38,7 @@ fi
 REQUIRED_EXTENSIONS=(
     "user-theme@gnome-shell-extensions.gcampax.github.com"
     "ubuntu-appindicators@ubuntu.com"
+    "compiz-alike-magic-lamp-effect@hermes83.github.com"
     "desktop-widgets@r3nhick"
     "custom-command-toggle@storageb.github.com"
     "volume-percentage-quick-settings@imdarktom"

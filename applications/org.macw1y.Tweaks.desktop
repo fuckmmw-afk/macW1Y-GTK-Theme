@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=macW1Y Tweaks
+Name[ru]=Настройки macW1Y
+Comment=Blur, animations, keyboard and performance settings for macW1Y
+Comment[ru]=Размытие, анимации, клавиатура и производительность macW1Y
+Exec=macw1y-tweaks
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=macw1y;blur;genie;keyboard;tweaks;настройки;
+StartupNotify=true

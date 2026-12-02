@@ -6652,6 +6652,15 @@ void main() {
         this._cornerCleanups = [];
         this._windowCornerEntries = new Map();
 
+        // GNOME 51 dropped Clutter.ShaderEffect.set_shader_source(): the corner
+        // effect then degrades into an empty offscreen pass on *every* window,
+        // costing a full extra render per window per frame while rounding
+        // nothing. Skip it there, or when the user opts out.
+        const noCornersFlag = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'macw1y', 'no-window-corners']);
+        if (typeof Clutter.ShaderEffect?.prototype?.set_shader_source !== 'function' ||
+            GLib.file_test(noCornersFlag, GLib.FileTest.EXISTS))
+            return;
+
         const getApplicationCornerRadius = () => {
             try {
                 const lgSettings = new Gio.Settings({ schema_id: 'org.gnome.shell.extensions.liquid-glass@thinkingcoding1231.gmail.com' });

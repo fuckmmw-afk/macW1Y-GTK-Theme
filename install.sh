@@ -222,7 +222,7 @@ elif [ -z "$MAC_INSTALLER_CLI" ]; then
                 printf "\r  [%-24s] %3d%%  %s" "$(printf '%*s' "$fill" '' | tr ' ' '#')" "$pct" "$msg"
             }
             _dis_exts=("ubuntu-dock@ubuntu.com" "tiling-assistant@ubuntu.com" "dash-to-dock@micxgx.gmail.com" "snapd-prompting@canonical.com" "web-search-provider@ubuntu.com")
-            _ena_exts=("user-theme@gnome-shell-extensions.gcampax.github.com" "eval-helper@mactheme" "blur-my-shell@aunetx" "dash2dock-motion@unmade.space" "appmenu@ChathurangaBW.github.io" "kiwi@kemma" "desktop-widgets@r3nhick" "custom-command-toggle@storageb.github.com" "quick-settings-scroll@diskmth.fr" "volume-percentage-quick-settings@imdarktom" "wack-lockscreen-clock@rinzler69-wastaken.github.com" "wifi-hotspot-quick-settings@aryan10.github.io" "ding@rastersoft.com")
+            _ena_exts=("user-theme@gnome-shell-extensions.gcampax.github.com" "eval-helper@mactheme" "blur-my-shell@aunetx" "dash2dock-motion@unmade.space" "appmenu@ChathurangaBW.github.io" "kiwi@kemma" "desktop-widgets@r3nhick" "compiz-alike-magic-lamp-effect@hermes83.github.com" "custom-command-toggle@storageb.github.com" "quick-settings-scroll@diskmth.fr" "volume-percentage-quick-settings@imdarktom" "wack-lockscreen-clock@rinzler69-wastaken.github.com" "wifi-hotspot-quick-settings@aryan10.github.io" "ding@rastersoft.com")
             _prep_tot=$(( ${#_dis_exts[@]} + ${#_ena_exts[@]} + 4 ))
             _prep_cur=0
             if command -v gnome-extensions >/dev/null 2>&1; then
@@ -1605,6 +1605,7 @@ install_extensions() {
     local EXT_LIST=(
         "user-theme@gnome-shell-extensions.gcampax.github.com"
         "ubuntu-appindicators@ubuntu.com"
+        "compiz-alike-magic-lamp-effect@hermes83.github.com"
         "custom-command-toggle@storageb.github.com"
         "volume-percentage-quick-settings@imdarktom"
         "quick-settings-scroll@diskmth.fr"
@@ -1834,7 +1835,7 @@ install_mac_cli_and_overlays() {
         mac-clipboard mac-widget-picker mac-login-sound
         mac-generate-slider-glass.py update-mac-styling-css update-bms-menubar-blur
         mac-ensure-extensions.sh mac-sanitize-favorites.sh mac-generate-bookmarks.sh
-        macW1Y mac_i18n.py
+        macW1Y mac_i18n.py macw1y-tweaks
     )
     local b mode
     for b in "${MAC_BINS[@]}"; do
@@ -2152,6 +2153,12 @@ install_gamemode() {
         sudo systemctl daemon-reload
         sudo systemctl enable mac-hwinfo.service 2>/dev/null || true
         sudo systemctl start mac-hwinfo.service 2>/dev/null || sudo /usr/local/bin/mac-hwinfo 2>/dev/null || true
+    fi
+    if [ -f "$SCRIPT_DIR/applications/org.macw1y.Tweaks.desktop" ]; then
+        sudo install -Dm644 "$SCRIPT_DIR/applications/org.macw1y.Tweaks.desktop" /usr/share/applications/org.macw1y.Tweaks.desktop 2>/dev/null || true
+    fi
+    if [ -f "$SCRIPT_DIR/config/keyd/macos.conf" ]; then
+        sudo install -Dm644 "$SCRIPT_DIR/config/keyd/macos.conf" /usr/share/mactheme/config/keyd/macos.conf 2>/dev/null || true
     fi
     if [ -f "$SCRIPT_DIR/applications/org.macw1y.About.desktop" ]; then
         sudo install -Dm644 "$SCRIPT_DIR/applications/org.macw1y.About.desktop" /usr/share/applications/org.macw1y.About.desktop 2>/dev/null || true
@@ -3022,8 +3029,6 @@ EOF_CUR_THEME_UP
             "user-theme@gnome-shell-extensions.gcampax.github.com"
             "ubuntu-appindicators@ubuntu.com"
             "compiz-alike-magic-lamp-effect@hermes83.github.com"
-            "Rounded_Corners@lennart-k"
-            "macw1y-touchpad-gestures@mactheme"
             "custom-command-toggle@storageb.github.com"
             "volume-percentage-quick-settings@imdarktom"
             "quick-settings-scroll@diskmth.fr"
@@ -3031,12 +3036,10 @@ EOF_CUR_THEME_UP
             "dash2dock-motion@unmade.space"
             "top-bar-organizer@julian.gse.jsts.xyz"
             "run-cmd@custom.extension"
-            "cupertino-dock-lite@rinzler69-wastaken.github.com"
             "wack-lockscreen-clock@rinzler69-wastaken.github.com"
             "ding@rastersoft.com"
             "eval-helper@mactheme"
             "blur-my-shell@aunetx"
-            "liquid-glass@thinkingcoding1231.gmail.com"
             "appmenu@ChathurangaBW.github.io"
             "kiwi@kemma"
             "desktop-widgets@r3nhick"
@@ -3227,6 +3230,8 @@ EOF_CUR_THEME_UP
     [ -f "$SCRIPT_DIR/systemd/mac-touchpad-daemon.service" ] && sync_or_update_file "$SCRIPT_DIR/systemd/mac-touchpad-daemon.service" "/etc/systemd/system/mac-touchpad-daemon.service" true
     [ -f "$SCRIPT_DIR/systemd/mac-hwinfo.service" ] && sync_or_update_file "$SCRIPT_DIR/systemd/mac-hwinfo.service" "/etc/systemd/system/mac-hwinfo.service" true
     [ -f "$SCRIPT_DIR/applications/org.macw1y.About.desktop" ] && sync_or_update_file "$SCRIPT_DIR/applications/org.macw1y.About.desktop" "/usr/share/applications/org.macw1y.About.desktop" true
+    [ -f "$SCRIPT_DIR/applications/org.macw1y.Tweaks.desktop" ] && sync_or_update_file "$SCRIPT_DIR/applications/org.macw1y.Tweaks.desktop" "/usr/share/applications/org.macw1y.Tweaks.desktop" true
+    [ -f "$SCRIPT_DIR/bin/macw1y-tweaks" ] && sync_or_update_file "$SCRIPT_DIR/bin/macw1y-tweaks" "$TARGET_HOME/.local/bin/macw1y-tweaks" false
 
     for gb in mac-gamemode gamemoderun nvidia-game-run nvidia-gpu prime-run DAMX nitro-key-detection.sh mac-boot-config mac-clipboard mac-gpu-manager bottles gamescope heroic lutris nvidia-run prismlauncher wine wine64 mac-wine-runner mac-gpu-env-selector mac-sanitize-favorites.sh mac-apply-theme mac-diagnostics mac-extension-guard mac-build-theme mac-audit-sync mac-setup-wizard mac-apply-locale mac-icon-normalizer mac-sync-applications mac-theme-sync mac-integrity-check mac-widget-picker mac-about mac-hwinfo; do
         if [ -f "$SCRIPT_DIR/bin/$gb" ] || [ -L "$SCRIPT_DIR/bin/$gb" ]; then
