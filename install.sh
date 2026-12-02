@@ -1574,6 +1574,8 @@ install_extensions() {
         else
             run_as_user dconf load / < "$SCRIPT_DIR/dconf/gnome-all.dconf" 2>/dev/null || true
         fi
+        # macW1Y frosted (Apple-style static blur) defaults, applied over gnome-all
+        [ -f "$SCRIPT_DIR/dconf/macw1y-frosted.dconf" ] && run_as_user dconf load / < "$SCRIPT_DIR/dconf/macw1y-frosted.dconf" 2>/dev/null || true
 
         # Restoring native user keyboard layout (never altering user language or keyboard preferences)
         if [ -n "$PREV_SOURCES" ] && [ "$PREV_SOURCES" != "@a(ss) []" ]; then
@@ -3063,6 +3065,8 @@ EOF_CUR_THEME_UP
             else
                 run_as_user dconf load / < "$SCRIPT_DIR/dconf/gnome-all.dconf" 2>/dev/null || true
             fi
+            # macW1Y frosted (Apple-style static blur) defaults, applied over gnome-all
+            [ -f "$SCRIPT_DIR/dconf/macw1y-frosted.dconf" ] && run_as_user dconf load / < "$SCRIPT_DIR/dconf/macw1y-frosted.dconf" 2>/dev/null || true
         fi
 
         # System gschema overrides

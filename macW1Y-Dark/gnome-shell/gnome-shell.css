@@ -7796,3 +7796,48 @@ StWidget.focused .app-grid-running-dot {
 .popup-menu-content:not(.has-checkbox-items) .popup-menu-item:not(.popup-ornamented-menu-item) {
   padding-left: 10px !important;
 }
+
+/* --- MACW1Y-BLUR-OVERRIDE-START --- */
+/* Frosted (Apple-style) materials instead of Liquid Glass outlines.
+   Works with blur-my-shell static blur; safe without liquid-glass. */
+.popup-menu-content,
+.popup-menu-boxpointer .popup-menu-content,
+.appmenu-popup-menu.popup-menu-boxpointer .popup-menu-content,
+.desktop-widgets-context-menu .popup-menu-content,
+.datemenu-popover .popup-menu-content,
+.mac-control-center-root,
+.mac-spotlight-box,
+.osd-window,
+.mac-notification-banner,
+.message {
+  background-color: rgba(30, 30, 32, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.40) !important;
+}
+.mac-notification-banner:hover,
+.message:hover {
+  background-color: rgba(48, 48, 52, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.mac-cc-card,
+.mac-cc-slider-card,
+.mac-cc-media-card,
+.mac-cc-submenu-card {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+}
+#dashtodockContainer #dash .dash-background,
+#dashtodockContainer.bottom #dash .dash-background,
+#dashtodockContainer.dashtodock #dash .dash-background {
+  background-color: rgba(30, 30, 32, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30) !important;
+}
+#panel,
+#panel.gradient-panel,
+#panel.transparent-panel {
+  background-gradient-direction: none !important;
+  background-color: rgba(20, 20, 22, 0.30) !important;
+}
+/* --- MACW1Y-BLUR-OVERRIDE-END --- */
