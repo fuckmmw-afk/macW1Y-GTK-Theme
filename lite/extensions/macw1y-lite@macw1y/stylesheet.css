@@ -14,3 +14,34 @@
 #dashtodockContainer.bottom.running-dots.extended #dash .dash-item-container .show-apps.show-apps:hover .overview-icon {
   background-color: transparent;
 }
+
+/* Launchpad: folders are icon-sized squares (see launchpad.js), not tiles;
+   pages have dots only. Blur my Shell styles both with !important. */
+#uiGroup #overviewGroup .icon-grid .overview-tile.app-folder.app-folder,
+#uiGroup #overviewGroup .icon-grid .overview-tile.app-folder.app-folder:hover,
+#uiGroup #overviewGroup .icon-grid .overview-tile.app-folder.app-folder:focus,
+#uiGroup #overviewGroup .icon-grid .overview-tile.app-folder.app-folder:selected,
+#uiGroup #overviewGroup .icon-grid .overview-tile.app-folder.app-folder:active {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#overviewGroup .page-navigation-arrow.page-navigation-arrow.page-navigation-arrow,
+#overviewGroup .page-navigation-arrow.page-navigation-arrow.page-navigation-arrow:hover,
+#overviewGroup .page-navigation-arrow.page-navigation-arrow.page-navigation-arrow:focus,
+#overviewGroup .page-navigation-arrow.page-navigation-arrow.page-navigation-arrow:active {
+  background-color: transparent !important;
+  color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#overviewGroup .page-navigation-arrow.page-navigation-arrow StIcon {
+  color: transparent !important;
+}
+
+/* Dock: the Launchpad icon gets no "checked" tile while Launchpad is open */
+#dashtodockContainer.bottom.running-dots #dash .dash-item-container .show-apps.show-apps:checked .overview-icon,
+#dashtodockContainer.bottom.running-dots #dash .dash-item-container .show-apps.show-apps:checked:hover .overview-icon {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}

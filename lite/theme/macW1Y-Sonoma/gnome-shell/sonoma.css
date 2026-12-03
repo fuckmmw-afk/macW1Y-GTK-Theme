@@ -669,3 +669,49 @@ StEntry.search-entry {
 #dashtodockContainer.bottom.extended.running-dots #dash .dash-item-container .show-apps:hover .overview-icon {
   background-color: transparent;
 }
+
+/* ---- Launchpad ---- */
+/* folders: icon-sized translucent rounded square, 3 × 3 preview, no tile */
+.app-folder,
+.app-folder:hover,
+.app-folder:focus,
+.app-folder:selected {
+  background-color: transparent;
+  box-shadow: none;
+}
+.app-folder .overview-icon,
+.app-folder:hover .overview-icon,
+.app-folder:focus .overview-icon {
+  background-color: transparent;
+}
+.macw1y-folder-icon {
+  background-color: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.app-folder:hover .macw1y-folder-icon {
+  background-color: rgba(255, 255, 255, 0.36);
+}
+/* macOS pages with dots only — no arrows */
+.page-navigation-arrow,
+.page-navigation-arrow:hover {
+  background-color: transparent;
+  color: transparent;
+  box-shadow: none;
+  border-width: 0;
+}
+.overview-tile.app-folder,
+.overview-tile.app-folder:hover,
+.overview-tile.app-folder:focus,
+.overview-tile.app-folder:active,
+.overview-tile.app-folder:selected {
+  background-color: transparent;
+  box-shadow: none;
+}
+.app-grid .page-navigation-arrow,
+.page-navigation-arrow.page-navigation-arrow,
+.page-navigation-arrow.page-navigation-arrow:hover {
+  background-color: transparent;
+  color: transparent;
+  box-shadow: none;
+  border-width: 0;
+}
