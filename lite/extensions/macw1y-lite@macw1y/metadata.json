@@ -1,0 +1,8 @@
+{
+  "uuid": "macw1y-lite@macw1y",
+  "name": "macW1Y Lite",
+  "description": "macOS 14/15 style menu bar and a lightweight genie minimize animation.",
+  "shell-version": ["51"],
+  "url": "https://github.com/fuckmmw-afk/macW1Y-GTK-Theme",
+  "version": 1
+}
