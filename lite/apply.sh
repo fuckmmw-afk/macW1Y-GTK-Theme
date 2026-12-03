@@ -70,6 +70,10 @@ gsettings set org.gnome.shell disabled-extensions "[]"
 gsettings set org.gnome.shell.extensions.user-theme name 'macW1Y-Sonoma'
 # Notification Center: widgets float on the wallpaper, no shared blurred panel
 gsettings set org.gnome.shell.extensions.blur-my-shell.popup blur-calendar false 2>/dev/null || true
+# no "Support GNOME" donation banners
+gsettings set org.gnome.settings-daemon.plugins.housekeeping donation-reminder-enabled false 2>/dev/null || true
+# macOS app names (Finder, Системные настройки, App Store, …)
+bash "$HERE/apps.sh"
 # macOS keys: ⌘Space = Spotlight (macw1y-lite), ⌃Space = next input source
 K=org.gnome.desktop.wm.keybindings
 gsettings set $K switch-input-source "['<Control>space']"

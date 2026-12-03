@@ -789,3 +789,18 @@ StEntry.search-entry {
 .macw1y-nc-list .message-view,
 .macw1y-nc-list .message-view:ltr,
 .macw1y-nc-list .message-view:rtl { margin: 0; padding: 0; }
+
+/* ⌘Tab: only the selected app is named, under its icon */
+.switcher-list .item-box StLabel { color: transparent; font-size: 13px; }
+.switcher-list .item-box:selected StLabel { color: rgba(255, 255, 255, 0.9); }
+
+/* macOS HUD (osd.js): 200px square, big glyph, 16 segments */
+.osd-window .macw1y-osd, .macw1y-osd {
+  width: 200px; height: 200px; padding: 0 0 20px 0;
+  margin-bottom: 110px; border-radius: 18px; spacing: 0;
+  background-color: rgba(40, 40, 42, 0.9);
+}
+.macw1y-osd StIcon { icon-size: 96px; color: rgba(255, 255, 255, 0.8); }
+.macw1y-osd-segs { spacing: 1px; }
+.macw1y-osd-seg { width: 9px; height: 7px; background-color: rgba(255, 255, 255, 0.16); }
+.macw1y-osd-seg:checked { background-color: rgba(255, 255, 255, 0.85); }

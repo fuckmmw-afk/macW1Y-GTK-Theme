@@ -915,3 +915,18 @@ stage {
 .macw1y-nc-list .message-view,
 .macw1y-nc-list .message-view:ltr,
 .macw1y-nc-list .message-view:rtl { margin: 0; padding: 0; }
+
+/* ⌘Tab: only the selected app is named, under its icon */
+.switcher-list .item-box StLabel { color: transparent; font-size: 13px; }
+.switcher-list .item-box:selected StLabel { color: rgba(0, 0, 0, 0.85); }
+
+/* macOS HUD (osd.js): 200px square, big glyph, 16 segments */
+.osd-window .macw1y-osd, .macw1y-osd {
+  width: 200px; height: 200px; padding: 0 0 20px 0;
+  margin-bottom: 110px; border-radius: 18px; spacing: 0;
+  background-color: rgba(232, 232, 232, 0.92);
+}
+.macw1y-osd StIcon { icon-size: 96px; color: rgba(0, 0, 0, 0.72); }
+.macw1y-osd-segs { spacing: 1px; }
+.macw1y-osd-seg { width: 9px; height: 7px; background-color: rgba(0, 0, 0, 0.14); }
+.macw1y-osd-seg:checked { background-color: rgba(0, 0, 0, 0.72); }
