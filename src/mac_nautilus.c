@@ -4221,7 +4221,7 @@ static gboolean mac_fix_nautilus_window(gpointer user_data)
             "window.nautilus-window .sidebar-pane row:selected image.sidebar-orange-icon,\n"
             "window.nautilus-window placessidebar row image.sidebar-orange-icon,\n"
             "window.nautilus-window placessidebar row:selected image.sidebar-orange-icon {\n"
-            "    color: #f28617;\n"
+            "    color: #007aff;\n"
             "}\n"
             "window.nautilus-window .sidebar-pane row image.sidebar-neutral-icon {\n"
             "    color: rgba(255, 255, 255, 0.65);\n"
