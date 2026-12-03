@@ -10,8 +10,10 @@
 //   └───────────────────────────────────────────────┘
 //
 // Enter opens the selected app, ↑/↓ move, Esc or a click outside closes.
-// Opened from the menu-bar magnifier (MacMenuBar calls Main.panel._macw1ySpotlight).
+// Opened with ⌘Space (Super+Space) or the menu-bar magnifier
+// (MacMenuBar calls Main.panel._macw1ySpotlight).
 import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -23,9 +25,25 @@ const WIDTH = 680;
 export class Spotlight {
     enable() {
         Main.panel._macw1ySpotlight = this;
+        // ⌘Space, like macOS (input sources switch on ⌃Space)
+        this._action = global.display.grab_accelerator('<Super>space', Meta.KeyBindingFlags.NONE);
+        if (this._action !== Meta.KeyBindingAction.NONE) {
+            Main.wm.allowKeybinding(Meta.external_binding_name_for_action(this._action),
+                Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
+            global.display.connectObject('accelerator-activated', (d, action) => {
+                if (action === this._action)
+                    this.toggle();
+            }, this);
+        }
     }
 
     disable() {
+        global.display.disconnectObject(this);
+        if (this._action && this._action !== Meta.KeyBindingAction.NONE) {
+            global.display.ungrab_accelerator(this._action);
+            Main.wm.allowKeybinding(Meta.external_binding_name_for_action(this._action), Shell.ActionMode.NONE);
+        }
+        this._action = 0;
         this.close();
         if (Main.panel._macw1ySpotlight === this)
             delete Main.panel._macw1ySpotlight;
