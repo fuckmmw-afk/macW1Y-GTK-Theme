@@ -151,7 +151,7 @@ export class Spotlight {
         const apps = [];
         for (const id of ids) {
             const app = sys.lookup_app(id);
-            if (app && !apps.includes(app))
+            if (app && !apps.includes(app) && !apps.some(a => a.get_name() === app.get_name()))
                 apps.push(app);
             if (apps.length >= MAX_RESULTS)
                 break;

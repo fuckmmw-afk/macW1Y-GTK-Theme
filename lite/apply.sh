@@ -68,6 +68,8 @@ gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'appindicatorsupport@rgcjonas.gmail.com', 'macw1y-lite@macw1y']"
 gsettings set org.gnome.shell disabled-extensions "[]"
 gsettings set org.gnome.shell.extensions.user-theme name 'macW1Y-Sonoma'
+# Notification Center: widgets float on the wallpaper, no shared blurred panel
+gsettings set org.gnome.shell.extensions.blur-my-shell.popup blur-calendar false 2>/dev/null || true
 # macOS keys: ⌘Space = Spotlight (macw1y-lite), ⌃Space = next input source
 K=org.gnome.desktop.wm.keybindings
 gsettings set $K switch-input-source "['<Control>space']"

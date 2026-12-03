@@ -645,7 +645,7 @@ stage {
 }
 /* notifications stacked above the widgets (menubar.js) */
 .macw1y-nc-list {
-  width: 21em;
+  width: auto;
   margin: 0 0 4px;
   padding: 0;
 }
@@ -907,3 +907,11 @@ stage {
 .macw1y-mac-banner .event-time { font-size: 9pt; padding-left: 8px; }
 .macw1y-mac-banner .message-close-button { min-width: 18px; min-height: 18px; padding: 1px; margin-left: 8px; }
 .macw1y-mac-banner .event-time { color: rgba(0,0,0,0.45); }
+
+/* macOS Notification Center column: notifications and widgets 344px wide
+   (CalendarColumnLayout sizes the whole column to the calendar) */
+.datemenu-calendar-column .calendar { width: 320px; }
+.message-list.macw1y-nc-list { padding: 0 0 0 4px; }
+.macw1y-nc-list .message-view,
+.macw1y-nc-list .message-view:ltr,
+.macw1y-nc-list .message-view:rtl { margin: 0; padding: 0; }
