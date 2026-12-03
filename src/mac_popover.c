@@ -143,10 +143,74 @@ static gboolean mac_popover_open_tick(GtkWidget *widget, GdkFrameClock *clock, g
     return G_SOURCE_CONTINUE;
 }
 
+
+/* macOS shortcut glyphs in menus: "Shift+Ctrl+N" -> "⇧⌘N" (Ctrl is the
+ * Command key in this setup, Super is Control). Order is ⌃⌥⇧⌘ like macOS. */
+static char *mac_accel_text(const char *t) {
+    if (!t || !*t || !strchr(t, '+'))
+        return NULL;
+    gchar **parts = g_strsplit(t, "+", -1);
+    guint n = g_strv_length(parts);
+    gboolean shift = FALSE, cmd = FALSE, alt = FALSE, ctl = FALSE, ok = TRUE;
+    const char *key = NULL;
+    guint last = n - 1;
+    /* "Ctrl++" splits into {"Ctrl", "", ""}: the key is "+" */
+    if (n >= 3 && parts[n - 1][0] == '\0' && parts[n - 2][0] == '\0') {
+        key = "+";
+        last = n - 2;
+    } else {
+        key = parts[n - 1];
+    }
+    for (guint i = 0; i < last; i++) {
+        const char *m = parts[i];
+        if (!g_ascii_strcasecmp(m, "Shift")) shift = TRUE;
+        else if (!g_ascii_strcasecmp(m, "Ctrl") || !g_ascii_strcasecmp(m, "Control") || !g_ascii_strcasecmp(m, "Primary")) cmd = TRUE;
+        else if (!g_ascii_strcasecmp(m, "Alt") || !g_ascii_strcasecmp(m, "Option")) alt = TRUE;
+        else if (!g_ascii_strcasecmp(m, "Super") || !g_ascii_strcasecmp(m, "Meta")) ctl = TRUE;
+        else { ok = FALSE; break; }
+    }
+    char *out = NULL;
+    if (ok && key && *key) {
+        static const struct { const char *name, *glyph; } keys[] = {
+            {"Return", "\xe2\x86\xa9"}, {"Enter", "\xe2\x86\xa9"},
+            {"BackSpace", "\xe2\x8c\xab"}, {"Backspace", "\xe2\x8c\xab"},
+            {"Delete", "\xe2\x8c\xa6"}, {"Escape", "\xe2\x8e\x8b"}, {"Esc", "\xe2\x8e\x8b"},
+            {"Tab", "\xe2\x87\xa5"}, {"Left", "\xe2\x86\x90"}, {"Right", "\xe2\x86\x92"},
+            {"Up", "\xe2\x86\x91"}, {"Down", "\xe2\x86\x93"}, {"Space", "\xe2\x90\xa3"},
+            {"Page Up", "\xe2\x87\x9e"}, {"Page Down", "\xe2\x87\x9f"},
+            {"Home", "\xe2\x86\x96"}, {"End", "\xe2\x86\x98"},
+        };
+        const char *glyph = NULL;
+        for (guint i = 0; i < G_N_ELEMENTS(keys); i++)
+            if (!g_ascii_strcasecmp(key, keys[i].name)) { glyph = keys[i].glyph; break; }
+        gchar *k = glyph ? g_strdup(glyph) : g_utf8_strup(key, -1);
+        out = g_strdup_printf("%s%s%s%s%s",
+            ctl ? "\xe2\x8c\x83" : "", alt ? "\xe2\x8c\xa5" : "",
+            shift ? "\xe2\x87\xa7" : "", cmd ? "\xe2\x8c\x98" : "", k);
+        g_free(k);
+    }
+    g_strfreev(parts);
+    return out;
+}
+
+static void mac_accel_labels(GtkWidget *w) {
+    for (GtkWidget *c = gtk_widget_get_first_child(w); c; c = gtk_widget_get_next_sibling(c)) {
+        if (GTK_IS_LABEL(c) && g_strcmp0(gtk_widget_get_css_name(c), "accelerator") == 0) {
+            char *t = mac_accel_text(gtk_label_get_text(GTK_LABEL(c)));
+            if (t) {
+                gtk_label_set_text(GTK_LABEL(c), t);
+                g_free(t);
+            }
+        }
+        mac_accel_labels(c);
+    }
+}
+
 static void mac_popover_map(GtkWidget *w) {
     if (GTK_IS_POPOVER(w)) {
         gtk_popover_set_has_arrow(GTK_POPOVER(w), FALSE);
     }
+    mac_accel_labels(w);
     if (orig_popover_map) orig_popover_map(w);
 
     MacPopoverAnimData *d = get_popover_anim_data(w);
