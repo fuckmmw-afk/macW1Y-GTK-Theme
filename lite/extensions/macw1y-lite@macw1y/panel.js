@@ -28,6 +28,76 @@ function spawn(argv) {
     }
 }
 
+function findClass(actor, cls) {
+    if (actor.has_style_class_name?.(cls))
+        return actor;
+    for (const c of actor.get_children()) {
+        const r = findClass(c, cls);
+        if (r)
+            return r;
+    }
+    return null;
+}
+
+// macOS banner:   [icon]  Title                     сейчас
+//                         Body text…
+// GNOME draws a header row (small icon, app name, time, buttons) above the
+// title; fold it away: the app icon becomes the big left icon, the time sits
+// at the end of the title row and the close button replaces it on hover.
+function macBanner(banner) {
+    if (!banner?.has_style_class_name?.('notification-banner') && !findClass(banner, 'message-header'))
+        return;
+    const header = findClass(banner, 'message-header');
+    const srcIcon = findClass(banner, 'message-source-icon');
+    const srcTitle = findClass(banner, 'message-source-title');
+    const time = findClass(banner, 'event-time');
+    const close = findClass(banner, 'message-close-button');
+    const icon = findClass(banner, 'message-icon');
+    const content = findClass(banner, 'message-content');
+    const title = findClass(banner, 'message-title');
+    if (!header || !content || !title)
+        return;
+    banner.add_style_class_name('macw1y-mac-banner');
+
+    if (icon && srcIcon && (!icon.gicon || !icon.visible)) {
+        icon.gicon = srcIcon.gicon;
+        icon.visible = true;
+    }
+    if (!title.text && srcTitle)
+        title.text = srcTitle.text;
+
+    const row = new St.BoxLayout({style_class: 'macw1y-banner-title-row', x_expand: true});
+    content.insert_child_at_index(row, 0);
+    title.get_parent().remove_child(title);
+    title.x_expand = true;
+    row.add_child(title);
+    for (const a of [time, close].filter(Boolean)) {
+        a.get_parent().remove_child(a);
+        a.y_align = Clutter.ActorAlign.START;
+        row.add_child(a);
+    }
+    if (time) {
+        const short = () => {
+            if (time.text === 'Прямо сейчас')
+                time.text = 'сейчас';
+        };
+        time.connect('notify::text', short);
+        short();
+    }
+    header.hide();
+    header.connect('notify::visible', () => header.visible && header.hide());
+
+    const sync = () => {
+        if (close)
+            close.visible = banner.hover;
+        if (time)
+            time.visible = !banner.hover || !close;
+    };
+    banner.track_hover = true;
+    banner.connect('notify::hover', sync);
+    sync();
+}
+
 const LogoMenu = GObject.registerClass(
 class MacW1YLogoMenu extends PanelMenu.Button {
     _init(iconPath) {
@@ -216,6 +286,20 @@ export class MacPanel {
             this._bannerAlign = this._bannerBin.x_align;
             this._bannerBin.x_align = Clutter.ActorAlign.END;
             this._bannerBin.add_style_class_name('macw1y-banner-bin');
+            const tray = Main.messageTray;
+            const orig = tray._showNotification;
+            if (orig) {
+                tray._showNotification = function (...args) {
+                    const r = orig.apply(this, args);
+                    try {
+                        macBanner(this._banner);
+                    } catch (e) {
+                        console.warn(`[macw1y-lite] banner: ${e}`);
+                    }
+                    return r;
+                };
+                this._restoreTray = () => delete tray._showNotification;
+            }
         }
 
         this._logo = new LogoMenu(this._iconPath);
@@ -239,6 +323,8 @@ export class MacPanel {
 
     disable() {
         if (this._bannerBin) {
+            this._restoreTray?.();
+            this._restoreTray = null;
             this._bannerBin.x_align = this._bannerAlign;
             this._bannerBin.remove_style_class_name('macw1y-banner-bin');
         }

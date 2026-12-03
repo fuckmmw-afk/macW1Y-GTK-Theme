@@ -897,3 +897,13 @@ stage {
 .macw1y-flyout-chevron { font-size: 15px; font-weight: 600; color: rgba(0,0,0,0.5); padding-left: 24px; }
 .macw1y-flyout-item:active, .macw1y-flyout-item:hover { background-color: #007aff; color: #ffffff; }
 .macw1y-flyout-item:active .macw1y-flyout-chevron, .macw1y-flyout-item:hover .macw1y-flyout-chevron { color: #ffffff; }
+
+/* macOS banner: big app icon left, title row with time / hover close */
+.macw1y-mac-banner { padding: 11px 12px 12px 12px; }
+.macw1y-mac-banner .message-box { spacing: 10px; }
+.macw1y-mac-banner .message-icon { icon-size: 34px; -st-icon-style: requested; }
+.macw1y-mac-banner .message-title { font-weight: 700; font-size: 10.5pt; }
+.macw1y-mac-banner .message-body { font-size: 10.5pt; }
+.macw1y-mac-banner .event-time { font-size: 9pt; padding-left: 8px; }
+.macw1y-mac-banner .message-close-button { min-width: 18px; min-height: 18px; padding: 1px; margin-left: 8px; }
+.macw1y-mac-banner .event-time { color: rgba(0,0,0,0.45); }
