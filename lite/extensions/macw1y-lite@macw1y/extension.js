@@ -1,14 +1,19 @@
 // macW1Y Lite — one small extension instead of the modpack's patch stack.
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {DevApi} from './dev.js';
 import {Genie} from './genie.js';
+import {Launchpad} from './launchpad.js';
 import {MacPanel} from './panel.js';
 
 export default class MacW1YLite extends Extension {
     enable() {
         this._panel = new MacPanel(this.dir);
         this._genie = new Genie();
-        for (const part of [this._panel, this._genie]) {
+        this._launchpad = new Launchpad();
+        this._dev = new DevApi();
+        this._parts = [this._panel, this._genie, this._launchpad, this._dev];
+        for (const part of this._parts) {
             try {
                 part.enable();
             } catch (e) {
@@ -18,13 +23,13 @@ export default class MacW1YLite extends Extension {
     }
 
     disable() {
-        for (const part of [this._genie, this._panel]) {
+        for (const part of [...(this._parts ?? [])].reverse()) {
             try {
                 part?.disable();
             } catch (e) {
                 console.error(`[macw1y-lite] disable failed: ${e}`);
             }
         }
-        this._genie = this._panel = null;
+        this._parts = this._genie = this._panel = this._launchpad = this._dev = null;
     }
 }

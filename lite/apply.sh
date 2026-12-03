@@ -122,5 +122,6 @@ gsettings set $B.screenshot blur false
 gsettings set $B.window-list blur false
 gsettings set $B.coverflow-alt-tab blur false
 
+"$HERE/gtk/apply-gtk.sh"
 touch "$STATE_DIR/lite-enabled"
 say "Done. Log out and back in to start the lean desktop."

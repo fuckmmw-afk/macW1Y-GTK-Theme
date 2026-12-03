@@ -1,0 +1,399 @@
+/* ==========================================================================
+   macW1Y Sonoma — GTK 4 / libadwaita layer, macOS 14/15 metrics.
+   Appended after the modpack's gtk.css (later rules win). Replaces the
+   macOS-26 "pill everything / 24px window / orange" look with:
+   10px windows, 6px controls, blue #007AFF accent, grey sidebar selection,
+   flat headerbars, segmented controls, 6px menus.
+   ========================================================================== */
+
+@define-color accent_bg_color #007aff;
+@define-color accent_color #007aff;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #ffffff;
+@define-color view_bg_color #ffffff;
+@define-color card_bg_color #ffffff;
+@define-color headerbar_bg_color #f6f6f6;
+@define-color sidebar_bg_color #ececec;
+@define-color popover_bg_color #f6f6f6;
+@define-color dialog_bg_color #ececec;
+
+:root {
+  --accent-bg-color: #007aff;
+  --accent-color: #007aff;
+  --accent-fg-color: #ffffff;
+  --window-radius: 10px;
+  --window-bg-color: #ffffff;
+  --window-fg-color: rgba(0, 0, 0, 0.85);
+  --view-bg-color: #ffffff;
+  --view-fg-color: rgba(0, 0, 0, 0.85);
+  --headerbar-bg-color: #f6f6f6;
+  --headerbar-fg-color: rgba(0, 0, 0, 0.85);
+  --headerbar-backdrop-color: #f6f6f6;
+  --headerbar-border-color: rgba(0, 0, 0, 0.1);
+  --headerbar-shade-color: rgba(0, 0, 0, 0.1);
+  --sidebar-bg-color: #ececec;
+  --sidebar-fg-color: rgba(0, 0, 0, 0.85);
+  --sidebar-backdrop-color: #f2f2f2;
+  --sidebar-border-color: rgba(0, 0, 0, 0.1);
+  --secondary-sidebar-bg-color: #f4f4f4;
+  --card-bg-color: #ffffff;
+  --dialog-bg-color: #ececec;
+  --popover-bg-color: #f6f6f6;
+  --popover-shade-color: rgba(0, 0, 0, 0.1);
+  --mac-accent-bg: #007aff;
+  --mac-input-focus-border: rgba(0, 122, 255, 0.5);
+  --mac-window-radius: 10px;
+  --mac-card-radius: 10px;
+  --mac-button-radius: 6px;
+  --mac-menu-radius: 7px;
+  --mac-popover-radius: 10px;
+  --mac-window-bg: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window-bg-color: #1e1e1e;
+    --window-fg-color: rgba(255, 255, 255, 0.88);
+    --view-bg-color: #1e1e1e;
+    --view-fg-color: rgba(255, 255, 255, 0.88);
+    --headerbar-bg-color: #2b2b2b;
+    --headerbar-fg-color: rgba(255, 255, 255, 0.88);
+    --headerbar-backdrop-color: #262626;
+    --headerbar-border-color: rgba(0, 0, 0, 0.6);
+    --headerbar-shade-color: rgba(0, 0, 0, 0.6);
+    --sidebar-bg-color: #2a2a2a;
+    --sidebar-fg-color: rgba(255, 255, 255, 0.88);
+    --sidebar-backdrop-color: #262626;
+    --sidebar-border-color: rgba(0, 0, 0, 0.6);
+    --secondary-sidebar-bg-color: #242424;
+    --card-bg-color: #2b2b2b;
+    --dialog-bg-color: #2b2b2b;
+    --popover-bg-color: #2b2b2b;
+    --mac-window-bg: #1e1e1e;
+  }
+}
+
+/* ---------------- windows ---------------- */
+window.csd,
+window.background.csd,
+window.dialog,
+dialog-host > dialog > floating-sheet > sheet {
+  border-radius: 10px;
+}
+window.maximized,
+window.fullscreen,
+window.tiled,
+window.tiled-top,
+window.tiled-left,
+window.tiled-right,
+window.tiled-bottom {
+  border-radius: 0;
+}
+
+/* ---------------- headerbar / unified toolbar ---------------- */
+headerbar {
+  min-height: 38px;
+  box-shadow: none;
+  border-bottom: 1px solid var(--headerbar-border-color);
+}
+.flat headerbar,
+headerbar.flat,
+toolbarview > .top-bar headerbar {
+  border-bottom: none;
+}
+toolbarview > .top-bar.raised,
+toolbarview > .top-bar:not(.flat) {
+  box-shadow: 0 1px var(--headerbar-shade-color);
+}
+headerbar .title,
+windowtitle .title {
+  font-weight: 700;
+  font-size: 13px;
+}
+windowtitle .subtitle {
+  font-size: 11px;
+}
+
+/* ---------------- buttons: 6px rounded rects ---------------- */
+button,
+menubutton > button,
+splitbutton > button,
+splitbutton > menubutton > button,
+button.pill,
+menubutton.pill > button,
+.mac-pill-btn,
+headerbar button,
+headerbar entry,
+headerbar splitbutton,
+actionbar > revealer > box button,
+NautilusHistoryControls button,
+.nautilus-window headerbar #history_controls > box,
+.nautilus-window headerbar #history_controls button#back_button,
+.nautilus-window headerbar button.mac-search-button,
+.mac-nav-pill,
+.mac-nav-pill > button,
+.mac-nav-btn {
+  border-radius: 6px;
+}
+button.pill,
+menubutton.pill > button {
+  padding: 5px 20px;
+}
+button.circular,
+menubutton.circular > button,
+button.osd.circular,
+.floating-bar > button.circular.flat,
+image.circular,
+avatar {
+  border-radius: 9999px;
+}
+headerbar button:not(.suggested-action):not(.destructive-action),
+headerbar menubutton > button,
+headerbar splitbutton > button {
+  min-height: 26px;
+  min-width: 28px;
+  padding: 2px 7px;
+  background: none;
+  box-shadow: none;
+}
+headerbar button:not(.suggested-action):not(.destructive-action):hover,
+headerbar menubutton > button:hover {
+  background-color: alpha(currentColor, 0.07);
+}
+headerbar button:not(.suggested-action):not(.destructive-action):active,
+headerbar button:checked,
+headerbar menubutton > button:checked {
+  background-color: alpha(currentColor, 0.12);
+}
+button.suggested-action,
+button.default {
+  background-color: #007aff;
+  color: #ffffff;
+}
+button.suggested-action:hover {
+  background-color: #1a88ff;
+}
+button.suggested-action:active {
+  background-color: #006ae0;
+}
+
+/* ---------------- segmented controls (view switchers, linked toggles) ---------------- */
+.linked:not(.vertical),
+headerbar .linked:not(.vertical),
+headerbar stackswitcher,
+viewswitcher,
+headerbar > windowhandle > box viewswitcher,
+.mc-toggle-group,
+.nautilus-file-chooser .mc-toggle-group,
+toggle-group,
+.toggle-group {
+  border-radius: 6px;
+}
+viewswitcher,
+stackswitcher,
+toggle-group,
+.toggle-group {
+  background-color: alpha(currentColor, 0.06);
+  padding: 1px;
+}
+viewswitcher > button.toggle,
+headerbar > windowhandle > box viewswitcher > button.toggle,
+stackswitcher > button,
+headerbar stackswitcher.linked:not(.vertical) > button,
+toggle-group > toggle,
+.toggle-group > toggle,
+.mc-toggle-group > button,
+.linked > togglebutton {
+  border-radius: 5px;
+  min-height: 22px;
+  box-shadow: none;
+}
+viewswitcher > button.toggle:checked,
+stackswitcher > button:checked,
+toggle-group > toggle:checked,
+.toggle-group > toggle:checked,
+.mc-toggle-group > button:checked {
+  background-color: #ffffff;
+  color: rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  viewswitcher > button.toggle:checked,
+  stackswitcher > button:checked,
+  toggle-group > toggle:checked,
+  .toggle-group > toggle:checked,
+  .mc-toggle-group > button:checked {
+    background-color: #636366;
+    color: #ffffff;
+    box-shadow: none;
+  }
+}
+/* bottom view switcher bar (Calendar etc.) */
+viewswitcherbar > actionbar > revealer > box {
+  padding: 6px;
+}
+viewswitcherbar viewswitcher > button.toggle:checked {
+  background-color: #ffffff;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+/* ---------------- entries ---------------- */
+entry,
+spinbutton,
+entry.search,
+searchbar entry,
+headerbar entry,
+#NautilusQueryEditor,
+.nautilus-query-editor {
+  border-radius: 6px;
+  min-height: 24px;
+}
+entry:focus-within,
+spinbutton:focus-within {
+  outline: 3px solid rgba(0, 122, 255, 0.4);
+  outline-offset: 0;
+}
+
+/* ---------------- sidebar: grey selection, blue glyph ---------------- */
+.navigation-sidebar,
+placessidebar,
+.sidebar-pane,
+navigation-split-view > .sidebar-pane,
+overlay-split-view > .sidebar-pane {
+  background-color: var(--sidebar-bg-color);
+}
+.navigation-sidebar > row,
+placessidebar row,
+.navigation-sidebar row {
+  border-radius: 5px;
+  min-height: 26px;
+  margin: 0 8px;
+  padding: 0 6px;
+}
+.navigation-sidebar > row:selected,
+placessidebar row:selected,
+.navigation-sidebar row:selected {
+  background-color: alpha(currentColor, 0.1);
+  color: inherit;
+}
+.navigation-sidebar > row:selected image,
+placessidebar row:selected image {
+  color: #007aff;
+}
+.navigation-sidebar > row image,
+placessidebar row image {
+  color: #007aff;
+}
+
+/* ---------------- lists / cards (System Settings look) ---------------- */
+.boxed-list,
+.boxed-list-separate > row,
+list.boxed-list,
+.card,
+preferencesgroup > box > .boxed-list {
+  border-radius: 10px;
+}
+.boxed-list > row,
+list.boxed-list > row {
+  min-height: 38px;
+}
+row.activatable:selected {
+  background-color: alpha(#007aff, 0.15);
+}
+
+/* ---------------- menus & popovers ---------------- */
+popover > contents,
+popover.menu > contents,
+popover > arrow {
+  border-radius: 10px;
+  padding: 5px;
+}
+popover.menu > contents {
+  border-radius: 7px;
+}
+popover.menu modelbutton,
+popover.menu > contents > stack > box > modelbutton,
+menu menuitem,
+menu {
+  border-radius: 4px;
+}
+popover.menu modelbutton {
+  min-height: 22px;
+  padding: 0 10px;
+}
+popover.menu modelbutton:hover,
+popover.menu modelbutton:focus,
+menu menuitem:hover {
+  background-color: #007aff;
+  color: #ffffff;
+}
+popover.menu separator {
+  margin: 4px 10px;
+}
+
+/* ---------------- switches: macOS 38×22, blue ---------------- */
+switch {
+  min-width: 38px;
+  min-height: 22px;
+  border-radius: 9999px;
+  padding: 0;
+}
+switch:checked {
+  background-color: #007aff;
+}
+switch > slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: 1px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------------- check & radio ---------------- */
+check {
+  border-radius: 4px;
+  min-width: 14px;
+  min-height: 14px;
+}
+check:checked,
+radio:checked {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+/* ---------------- scales: thin track, white knob ---------------- */
+scale > trough {
+  min-height: 4px;
+  border-radius: 2px;
+}
+scale > trough > highlight {
+  background-color: #007aff;
+  border-radius: 2px;
+}
+scale > trough > slider {
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------------- misc ---------------- */
+levelbar trough,
+levelbar trough block.filled,
+progressbar > trough,
+progressbar > trough > progress {
+  border-radius: 3px;
+}
+progressbar > trough > progress,
+levelbar block.filled {
+  background-color: #007aff;
+}
+.floating-bar {
+  border-radius: 6px;
+}
+tooltip,
+tooltip.background {
+  border-radius: 5px;
+}
