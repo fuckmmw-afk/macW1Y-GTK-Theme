@@ -25,10 +25,22 @@ const IFACE = `
       <arg type="s" direction="in" name="what"/>
     </method>
     <method name="ReloadTheme"/>
+    <method name="ReloadPart">
+      <arg type="s" direction="in" name="name"/>
+      <arg type="b" direction="out" name="ok"/>
+    </method>
+    <method name="Eval">
+      <arg type="s" direction="in" name="code"/>
+      <arg type="s" direction="out" name="result"/>
+    </method>
   </interface>
 </node>`;
 
 export class DevApi {
+    constructor(ext) {
+        this._ext = ext;
+    }
+
     enable() {
         const flag = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'macw1y', 'dev-mode']);
         if (!GLib.file_test(flag, GLib.FileTest.EXISTS))
@@ -83,5 +95,26 @@ export class DevApi {
 
     ReloadTheme() {
         Main.loadTheme();
+    }
+
+    async ReloadPartAsync([name], invocation) {
+        try {
+            const ok = await this._ext.reloadPart(name);
+            invocation.return_value(new GLib.Variant('(b)', [ok]));
+        } catch (e) {
+            invocation.return_dbus_error('org.macw1y.LiteDev.Error', `${e}\n${e.stack}`);
+        }
+    }
+
+    // Inspect shell state while tuning the theme (session bus, dev mode only).
+    async EvalAsync([code], invocation) {
+        try {
+            // eslint-disable-next-line no-new-func
+            const fn = new Function('Main', 'global', `return (async () => { ${code} })();`);
+            const r = await fn(Main, global);
+            invocation.return_value(new GLib.Variant('(s)', [String(typeof r === 'object' ? JSON.stringify(r) : r)]));
+        } catch (e) {
+            invocation.return_dbus_error('org.macw1y.LiteDev.Error', `${e}\n${e.stack}`);
+        }
     }
 }

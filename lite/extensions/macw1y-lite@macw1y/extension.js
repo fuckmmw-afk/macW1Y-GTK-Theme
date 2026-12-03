@@ -1,4 +1,7 @@
 // macW1Y Lite — one small extension instead of the modpack's patch stack.
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {DevApi} from './dev.js';
@@ -9,33 +12,75 @@ import {AirPodsPopup} from './airpods.js';
 import {MacPanel} from './panel.js';
 import {MacMenuBar} from './menubar.js';
 
+// name -> [file, exported class, needs extension dir]
+const PARTS = [
+    ['appearance', 'theme.js', 'Appearance', false],
+    ['panel', 'panel.js', 'MacPanel', true],
+    ['menubar', 'menubar.js', 'MacMenuBar', true],
+    ['genie', 'genie.js', 'Genie', false],
+    ['launchpad', 'launchpad.js', 'Launchpad', false],
+    ['airpods', 'airpods.js', 'AirPodsPopup', false],
+];
+const STATIC = {Appearance, MacPanel, MacMenuBar, Genie, Launchpad, AirPodsPopup};
+
 export default class MacW1YLite extends Extension {
     enable() {
-        this._panel = new MacPanel(this.dir);
-        this._menubar = new MacMenuBar(this.dir);
-        this._genie = new Genie();
-        this._launchpad = new Launchpad();
-        this._dev = new DevApi();
-        this._appearance = new Appearance();
-        this._airpods = new AirPodsPopup();
-        this._parts = [this._appearance, this._panel, this._menubar, this._genie, this._launchpad, this._airpods, this._dev];
-        for (const part of this._parts) {
-            try {
-                part.enable();
-            } catch (e) {
-                console.error(`[macw1y-lite] enable failed: ${e}\n${e.stack}`);
-            }
+        this._parts = new Map();
+        for (const [name, , cls, needsDir] of PARTS)
+            this._start(name, STATIC[cls], needsDir);
+        this._dev = new DevApi(this);
+        this._dev.enable();
+    }
+
+    _start(name, Cls, needsDir) {
+        try {
+            const part = needsDir ? new Cls(this.dir) : new Cls();
+            part.enable();
+            this._parts.set(name, part);
+        } catch (e) {
+            console.error(`[macw1y-lite] enable ${name} failed: ${e}\n${e.stack}`);
         }
     }
 
-    disable() {
-        for (const part of [...(this._parts ?? [])].reverse()) {
-            try {
-                part?.disable();
-            } catch (e) {
-                console.error(`[macw1y-lite] disable failed: ${e}`);
-            }
+    _stop(name) {
+        try {
+            this._parts.get(name)?.disable();
+        } catch (e) {
+            console.error(`[macw1y-lite] disable ${name} failed: ${e}`);
         }
-        this._parts = this._genie = this._panel = this._launchpad = this._dev = this._appearance = this._airpods = this._menubar = null;
+        this._parts.delete(name);
+    }
+
+    // Dev mode only: re-import one part from disk without a re-login. The file
+    // is copied under a unique name because ES modules are cached by URL.
+    async reloadPart(name) {
+        const def = PARTS.find(p => p[0] === name);
+        if (!def)
+            throw new Error(`unknown part ${name}`);
+        const [, file, cls, needsDir] = def;
+        const hot = this.dir.get_child('.hot');
+        try {
+            hot.make_directory(null);
+        } catch {}
+        const copy = hot.get_child(`${file.replace('.js', '')}-${Date.now()}.js`);
+        this.dir.get_child(file).copy(copy, Gio.FileCopyFlags.OVERWRITE, null, null);
+        const mod = await import(copy.get_uri());
+        this._stop(name);
+        this._start(name, mod[cls], needsDir);
+        GLib.idle_add(GLib.PRIORITY_LOW, () => {
+            try {
+                copy.delete(null);
+            } catch {}
+            return GLib.SOURCE_REMOVE;
+        });
+        return this._parts.has(name);
+    }
+
+    disable() {
+        this._dev?.disable();
+        this._dev = null;
+        for (const [name] of [...PARTS].reverse())
+            this._stop(name);
+        this._parts = null;
     }
 }

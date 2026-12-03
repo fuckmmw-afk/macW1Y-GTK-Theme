@@ -41,7 +41,7 @@ function spawn(argv) {
 // ------------------------------------------------------------------ keyboard
 class Keys {
     constructor() {
-        const seat = Clutter.get_default_backend().get_default_seat();
+        const seat = global.stage.context.get_backend().get_default_seat();
         this._dev = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
     }
 
@@ -162,11 +162,20 @@ class Restorer {
     forceHide(actor) {
         if (!actor)
             return;
+        let want = actor.visible;          // what the owner wants it to be
+        let busy = false;
         actor.hide();
-        const id = actor.connect('notify::visible', () => actor.visible && actor.hide());
+        const id = actor.connect('notify::visible', () => {
+            if (busy || !actor.visible)
+                return;
+            want = true;
+            busy = true;
+            actor.hide();
+            busy = false;
+        });
         this.push(() => {
             actor.disconnect(id);
-            actor.show();
+            actor.visible = want;
         });
     }
 
@@ -208,18 +217,28 @@ export class MacMenuBar {
 
     enable() {
         this._r = new Restorer();
-        this._keys = new Keys();
         this._buttons = [];
-        this._buildAppMenus();
-        this._setupClock();
-        this._setupFlags();
+        const step = (name, fn) => {
+            try {
+                fn();
+            } catch (e) {
+                console.error(`[macw1y-lite] menubar ${name}: ${e}\n${e.stack}`);
+            }
+        };
+        this._step = step;
+        step('keys', () => {
+            this._keys = new Keys();
+        });
+        step('app menus', () => this._buildAppMenus());
+        step('clock', () => this._setupClock());
+        step('flags', () => this._setupFlags());
         // Quick settings indicators are created asynchronously at startup.
         this._tries = 0;
         this._waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
             const qs = Main.panel.statusArea.quickSettings;
             if (qs?._system && qs?._volumeOutput && qs?._brightness) {
-                this._setupStatus(qs);
-                this._setupControlCenter(qs);
+                this._step('status', () => this._setupStatus(qs));
+                this._step('control center', () => this._setupControlCenter(qs));
                 this._waitId = 0;
                 return GLib.SOURCE_REMOVE;
             }
@@ -249,7 +268,7 @@ export class MacMenuBar {
     // ------------------------------------------------ Файл Правка Вид Окно Справка
     _buildAppMenus() {
         const C = K.KEY_Control_L, S = K.KEY_Shift_L;
-        const send = keys => this._keys.send(keys);
+        const send = keys => this._keys?.send(keys);
         const app = () => Shell.WindowTracker.get_default().focus_app;
         const defs = [
             ['Файл', m => {
@@ -452,14 +471,24 @@ export class MacMenuBar {
         this._buttons.push(spot);
         place(spot);
 
-        // Control Center: hide the GNOME status pill, show the CC glyph
-        this._r.forceHide(qs._indicators);
-        const cc = new St.Icon({gicon: this._gicon('control-center-symbolic.svg'),
+        // Control Center: hide every GNOME status icon in the pill (also ones
+        // added later), show only the CC glyph. PanelMenu.Button lays out a
+        // single child, so the glyph goes inside the indicators box.
+        const box = qs._indicators;
+        for (const c of box.get_children())
+            this._r.forceHide(c);
+        const addedId = box.connect('child-added', (b, c) => {
+            if (c !== this._ccIcon)
+                this._r.forceHide(c);
+        });
+        this._ccIcon = new St.Icon({gicon: this._gicon('control-center-symbolic.svg'),
             style_class: 'system-status-icon macw1y-cc-icon'});
-        qs.add_child(cc);
+        box.add_child(this._ccIcon);
         qs.add_style_class_name('macw1y-cc-button');
         this._r.push(() => {
-            cc.destroy();
+            box.disconnect(addedId);
+            this._ccIcon?.destroy();
+            this._ccIcon = null;
             qs.remove_style_class_name('macw1y-cc-button');
         });
     }
