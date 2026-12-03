@@ -764,3 +764,34 @@ stage {
   text-align: left;
   padding: 2px 6px;
 }
+
+/* Dock: Launchpad is an app icon in macOS, not a symbolic grid */
+#dash .show-apps .show-apps-icon,
+.show-apps .show-apps-icon {
+  color: transparent;
+  background-image: url("assets/view-app-grid.svg");
+  background-size: contain;
+}
+/* Dock: no tile behind the focused/running app, only the dot */
+#dashtodockContainer .overview-tile,
+#dashtodockContainer .overview-tile.focused,
+#dashtodockContainer .overview-tile.running,
+#dashtodockContainer .overview-tile:hover,
+#dashtodockContainer .overview-tile.focused:hover,
+#dashtodockContainer .overview-tile .overview-icon,
+#dashtodockContainer .overview-tile.focused .overview-icon,
+#dashtodockContainer .overview-tile:hover .overview-icon {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-width: 0;
+}
+#dashtodockContainer.bottom.dashtodock #dash .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.bottom.shrink.running-dots #dash .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.bottom.extended.running-dots #dash .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.bottom.shrink.running-dots #dash .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom.extended.running-dots #dash .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom.shrink.running-dots #dash .dash-item-container .show-apps:hover .overview-icon,
+#dashtodockContainer.bottom.extended.running-dots #dash .dash-item-container .show-apps:hover .overview-icon {
+  background-color: transparent;
+}

@@ -1,0 +1,16 @@
+/* macW1Y Lite — rules that must beat other extensions' stylesheets.
+   Extension stylesheets outrank the shell theme in St, so overrides of
+   dash-to-dock live here rather than in the macW1Y-Sonoma theme. */
+
+/* Dock: macOS draws no tile behind the focused or hovered app — only the dot */
+#dashtodockContainer.bottom.running-dots.shrink #dash .dash-item-container .overview-tile.running.focused .overview-icon,
+#dashtodockContainer.bottom.running-dots.extended #dash .dash-item-container .overview-tile.running.focused .overview-icon,
+#dashtodockContainer.bottom.running-dots.fixed #dash .dash-item-container .overview-tile.running.focused .overview-icon,
+#dashtodockContainer.bottom.running-dots.shrink #dash .dash-item-container .overview-tile.running:hover .overview-icon,
+#dashtodockContainer.bottom.running-dots.extended #dash .dash-item-container .overview-tile.running:hover .overview-icon,
+#dashtodockContainer.bottom.running-dots.shrink #dash .dash-item-container .overview-tile.overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom.running-dots.extended #dash .dash-item-container .overview-tile.overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom.running-dots.shrink #dash .dash-item-container .show-apps.show-apps:hover .overview-icon,
+#dashtodockContainer.bottom.running-dots.extended #dash .dash-item-container .show-apps.show-apps:hover .overview-icon {
+  background-color: transparent;
+}

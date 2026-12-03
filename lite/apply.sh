@@ -60,6 +60,7 @@ T="$HERE/theme/macW1Y-Sonoma/gnome-shell"
 mkdir -p "$HOME/.themes/macW1Y-Sonoma/gnome-shell" "$HOME/.themes/macW1Y-Sonoma-Dark/gnome-shell"
 cat "$T/base-light.css" "$T/sonoma-light.css" > "$HOME/.themes/macW1Y-Sonoma/gnome-shell/gnome-shell.css"
 cat "$T/base-dark.css" "$T/sonoma.css" > "$HOME/.themes/macW1Y-Sonoma-Dark/gnome-shell/gnome-shell.css"
+for v in macW1Y-Sonoma macW1Y-Sonoma-Dark; do cp -a "$T/assets" "$HOME/.themes/$v/gnome-shell/"; done
 
 # ----------------------------------------------------------------- settings
 say "Applying settings"
