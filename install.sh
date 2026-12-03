@@ -1815,6 +1815,8 @@ install_mac_cli_and_overlays() {
         sudo find /usr/share/mactheme/gnome-control-center-overlay -type d -exec chmod 755 {} + 2>/dev/null || true
         sudo find /usr/share/mactheme/gnome-control-center-overlay -type f -exec chmod 644 {} + 2>/dev/null || true
     fi
+    # the gnome-control-center wrapper preloads it from the lib dirs only
+    [ -f "$SCRIPT_DIR/lib/libmac_settings.so" ] && install_mac_shared_lib "$SCRIPT_DIR/lib/libmac_settings.so"
 
     sudo mkdir -p /usr/share/mactheme/config /usr/local/bin
     [ -f "$SCRIPT_DIR/info.json" ] && sudo install -Dm644 "$SCRIPT_DIR/info.json" /usr/share/mactheme/info.json 2>/dev/null || true

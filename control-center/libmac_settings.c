@@ -11090,8 +11090,8 @@ static void init_mac_settings_css(void) {
         "window.mac-settings-window list.mac-settings-sidebar-list row:selected, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected { "
         "  border-radius: 7px; "
-        "  background-color: var(--mac-row-active, color-mix(in srgb, @window_fg_color 10%, transparent)); "
-        "  color: @accent_bg_color; "
+        "  background-color: @accent_bg_color; "
+        "  color: #ffffff; "
         "} "
         "window.mac-settings-window list.mac-settings-sidebar-list row:selected *, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected * { "
@@ -11102,8 +11102,17 @@ static void init_mac_settings_css(void) {
         "} "
         "window.mac-settings-window list.mac-settings-sidebar-list row:selected:hover, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected:hover { "
-        "  background-color: var(--mac-row-active-hover, color-mix(in srgb, @window_fg_color 14%, transparent)); "
-        "  color: @accent_bg_color; "
+        "  background-color: @accent_bg_color; "
+        "  color: #ffffff; "
+        "} "
+        /* macOS 14/15: grey selection while the window is in the background */
+        "window.mac-settings-window:backdrop list.mac-settings-sidebar-list row:selected, "
+        "window.mac-settings-window:backdrop .mac-settings-sidebar list.navigation-sidebar row:selected { "
+        "  background-color: color-mix(in srgb, @window_fg_color 10%, transparent); "
+        "  color: @window_fg_color; "
+        "} "
+        "window.mac-settings-window:backdrop .mac-settings-sidebar list.navigation-sidebar row:selected label { "
+        "  color: @window_fg_color; "
         "} "
         "window.mac-settings-window list.mac-settings-sidebar-list row.mac-sidebar-group-start, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row.mac-sidebar-group-start { "
@@ -11123,9 +11132,9 @@ static void init_mac_settings_css(void) {
         "window.mac-settings-window list.mac-settings-sidebar-list row:not(.mac-settings-account-row) icon, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:not(.mac-settings-account-row) image, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:not(.mac-settings-account-row) icon { "
-        "  min-width: 18px; "
-        "  min-height: 18px; "
-        "  -gtk-icon-size: 18px; "
+        "  min-width: 20px; "
+        "  min-height: 20px; "
+        "  -gtk-icon-size: 20px; "
         "  color: var(--mac-text-primary, @window_fg_color); "
         "  -gtk-icon-palette: default; "
         "  background-color: transparent; "
@@ -11140,7 +11149,7 @@ static void init_mac_settings_css(void) {
         "window.mac-settings-window list.mac-settings-sidebar-list row:selected:not(.mac-settings-account-row) icon, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected:not(.mac-settings-account-row) image, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected:not(.mac-settings-account-row) icon { "
-        "  color: @accent_bg_color; "
+        "  color: #ffffff; "
         "  background-color: transparent; "
         "  background: transparent; "
         "  border: none; "
@@ -11158,8 +11167,8 @@ static void init_mac_settings_css(void) {
         "} "
         "window.mac-settings-window list.mac-settings-sidebar-list row:selected label, "
         "window.mac-settings-window .mac-settings-sidebar list.navigation-sidebar row:selected label { "
-        "  color: @accent_bg_color; "
-        "  font-weight: 500; "
+        "  color: #ffffff; "
+        "  font-weight: 400; "
         "} "
         "window.mac-settings-window .mac-settings-account-row { "
         "  min-height: 48px; "
@@ -14444,7 +14453,7 @@ static void find_search_entries_recursive(GtkWidget *widget, GList **list) {
 static void style_sidebar_row_recursive(GtkWidget *widget) {
     if (!widget) return;
     if (GTK_IS_IMAGE(widget)) {
-        gtk_image_set_pixel_size(GTK_IMAGE(widget), 13);
+        gtk_image_set_pixel_size(GTK_IMAGE(widget), 20);
         gtk_widget_set_halign(widget, GTK_ALIGN_CENTER);
         gtk_widget_set_valign(widget, GTK_ALIGN_CENTER);
         gtk_widget_set_margin_start(widget, 0);
@@ -14748,7 +14757,7 @@ static gboolean mac_fix_settings_window(gpointer user_data)
             gtk_grid_set_column_spacing(GTK_GRID(grid), 6);
 
             GtkWidget *image = gtk_image_new_from_icon_name("view-grid-symbolic");
-            gtk_image_set_pixel_size(GTK_IMAGE(image), 13);
+            gtk_image_set_pixel_size(GTK_IMAGE(image), 20);
             gtk_widget_set_halign(image, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(image, GTK_ALIGN_CENTER);
             gtk_grid_attach(GTK_GRID(grid), image, 0, 0, 1, 1);
@@ -14790,7 +14799,7 @@ static gboolean mac_fix_settings_window(gpointer user_data)
             gtk_grid_set_column_spacing(GTK_GRID(grid), 6);
 
             GtkWidget *image = gtk_image_new_from_icon_name("preferences-desktop-theme-symbolic");
-            gtk_image_set_pixel_size(GTK_IMAGE(image), 13);
+            gtk_image_set_pixel_size(GTK_IMAGE(image), 20);
             gtk_widget_set_halign(image, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(image, GTK_ALIGN_CENTER);
             gtk_grid_attach(GTK_GRID(grid), image, 0, 0, 1, 1);
