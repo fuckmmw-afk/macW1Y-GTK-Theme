@@ -1380,6 +1380,8 @@ typedef struct {
     GCancellable *info_cancellable;
     gulong slot_loc_sig;
     gulong sel_changed_sig;
+    gulong items_changed_sig;
+    guint items_idle_id;
     guint rebind_idle_id;
     guint path_scroll_idle_id;
     guint path_focus_idle_id;
@@ -1405,6 +1407,10 @@ static void mac_free_ctx(gpointer data)
     if (ctx->rebind_idle_id) {
         g_source_remove(ctx->rebind_idle_id);
         ctx->rebind_idle_id = 0;
+    }
+    if (ctx->items_idle_id) {
+        g_source_remove(ctx->items_idle_id);
+        ctx->items_idle_id = 0;
     }
     if (ctx->path_scroll_idle_id) {
         g_source_remove(ctx->path_scroll_idle_id);
@@ -2015,10 +2021,10 @@ static void mac_on_fs_free_ready(GObject *src, GAsyncResult *res, gpointer user_
         char *txt = NULL;
         if (qd->sel_count > 1) {
             char *sel_txt = mac_format_selected_text(qd->sel_count, qd->total_count);
-            txt = g_strdup_printf("%s  •  %s", sel_txt, avail_txt);
+            txt = g_strdup_printf("%s, %s", sel_txt, avail_txt);
             g_free(sel_txt);
         } else {
-            txt = g_strdup_printf("%u %s  •  %s",
+            txt = g_strdup_printf("%u %s, %s",
                                   qd->total_count, mac_items_word(qd->total_count), avail_txt);
         }
         gtk_label_set_text(GTK_LABEL(qd->ctx->bottom_info_meta_lbl), txt);
@@ -2370,6 +2376,27 @@ static void mac_on_selection_changed(GtkSelectionModel *model G_GNUC_UNUSED,
     mac_update_toolbar_button_states((MacNautilusCtx *)user_data);
 }
 
+/* the folder loads after the view is bound: keep the item count in the
+ * status bar current (debounced, a folder load emits many changes) */
+static gboolean mac_items_idle(gpointer user_data)
+{
+    MacNautilusCtx *ctx = (MacNautilusCtx *)user_data;
+    ctx->items_idle_id = 0;
+    mac_update_bottom_bars(ctx);
+    return G_SOURCE_REMOVE;
+}
+
+static void mac_on_items_changed(GListModel *model G_GNUC_UNUSED,
+                                 guint position G_GNUC_UNUSED,
+                                 guint removed G_GNUC_UNUSED,
+                                 guint added G_GNUC_UNUSED,
+                                 gpointer user_data)
+{
+    MacNautilusCtx *ctx = (MacNautilusCtx *)user_data;
+    if (!ctx->items_idle_id)
+        ctx->items_idle_id = g_timeout_add(150, mac_items_idle, ctx);
+}
+
 static void mac_on_slot_location_changed(GObject *obj G_GNUC_UNUSED,
                                          GParamSpec *pspec G_GNUC_UNUSED,
                                          gpointer user_data)
@@ -2386,6 +2413,10 @@ static void mac_ctx_clear_slot(MacNautilusCtx *ctx)
         if (ctx->sel_changed_sig) {
             g_signal_handler_disconnect(ctx->bound_model, ctx->sel_changed_sig);
             ctx->sel_changed_sig = 0;
+        }
+        if (ctx->items_changed_sig) {
+            g_signal_handler_disconnect(ctx->bound_model, ctx->items_changed_sig);
+            ctx->items_changed_sig = 0;
         }
         g_object_remove_weak_pointer(G_OBJECT(ctx->bound_model), (gpointer *)&ctx->bound_model);
         ctx->bound_model = NULL;
@@ -2435,6 +2466,10 @@ static gboolean mac_ctx_rebind_idle(gpointer user_data)
                 g_signal_handler_disconnect(ctx->bound_model, ctx->sel_changed_sig);
                 ctx->sel_changed_sig = 0;
             }
+            if (ctx->items_changed_sig) {
+                g_signal_handler_disconnect(ctx->bound_model, ctx->items_changed_sig);
+                ctx->items_changed_sig = 0;
+            }
             g_object_remove_weak_pointer(G_OBJECT(ctx->bound_model), (gpointer *)&ctx->bound_model);
             ctx->bound_model = NULL;
         }
@@ -2442,6 +2477,7 @@ static gboolean mac_ctx_rebind_idle(gpointer user_data)
             ctx->bound_model = new_model;
             g_object_add_weak_pointer(G_OBJECT(ctx->bound_model), (gpointer *)&ctx->bound_model);
             ctx->sel_changed_sig = g_signal_connect(new_model, "selection-changed", G_CALLBACK(mac_on_selection_changed), ctx);
+            ctx->items_changed_sig = g_signal_connect(new_model, "items-changed", G_CALLBACK(mac_on_items_changed), ctx);
         }
     }
 
