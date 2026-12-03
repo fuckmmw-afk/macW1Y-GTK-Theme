@@ -1,0 +1,519 @@
+// macW1Y Lite — macOS 14/15 menu bar, right side + app menus + Control Center
+//
+//    Finder  Файл  Правка  Вид  Окно  Справка  ......  🇷🇺  46 % ▭  ᯤ  ⌕  ⊜  Чт 3 дек. 11:17
+//
+// * Generic app menus (Файл/Правка/Вид/Окно/Справка) that act on the focused
+//   window: shortcuts are sent through a virtual keyboard, window actions use Meta.
+// * Battery and Wi-Fi get their own menu-bar items (reparented out of the
+//   GNOME status pill), plus Spotlight and a Control Center glyph.
+// * The clock uses macOS formatting.
+// * Control Center: the GNOME-only rows (power/lock/screenshot row, power
+//   profiles, dark style, airplane mode) are hidden, sliders get headings.
+//
+// Every change is undone in disable().
+
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as Util from 'resource:///org/gnome/shell/misc/util.js';
+
+const K = Clutter;
+const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const MON = ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+const FLAGS = {us: '🇺🇸', en: '🇺🇸', gb: '🇬🇧', ru: '🇷🇺', ua: '🇺🇦', uk: '🇺🇦', de: '🇩🇪', fr: '🇫🇷', by: '🇧🇾', kz: '🇰🇿'};
+
+function spawn(argv) {
+    try {
+        Util.spawn(argv);
+    } catch (e) {
+        console.warn(`[macw1y-lite] spawn ${argv[0]}: ${e}`);
+    }
+}
+
+// ------------------------------------------------------------------ keyboard
+class Keys {
+    constructor() {
+        const seat = Clutter.get_default_backend().get_default_seat();
+        this._dev = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    }
+
+    // Send e.g. [K.KEY_Control_L, K.KEY_z] after the menu has closed and the
+    // window has its focus back.
+    send(keys) {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 90, () => {
+            const t = GLib.get_monotonic_time();
+            for (const k of keys)
+                this._dev?.notify_keyval(t, k, Clutter.KeyState.PRESSED);
+            for (const k of [...keys].reverse())
+                this._dev?.notify_keyval(t, k, Clutter.KeyState.RELEASED);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    destroy() {
+        this._dev = null;
+    }
+}
+
+function focusWindow() {
+    const w = global.display.focus_window;
+    return w && w.get_window_type() !== Meta.WindowType.DESKTOP ? w : null;
+}
+
+function addItem(menu, label, accel, cb) {
+    const item = new PopupMenu.PopupMenuItem(label);
+    if (accel) {
+        const a = new St.Label({text: accel, style_class: 'macw1y-accel', x_expand: true,
+            x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER});
+        item.add_child(a);
+    }
+    item.connect('activate', cb);
+    menu.addMenuItem(item);
+    return item;
+}
+
+const sep = menu => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+const AppSubMenu = GObject.registerClass(
+class MacW1YAppSubMenu extends PanelMenu.Button {
+    _init(title, build) {
+        super._init(0.0, title, false);
+        this.add_style_class_name('macw1y-menu-title');
+        this.add_child(new St.Label({text: title, y_align: Clutter.ActorAlign.CENTER}));
+        this._build = build;
+        this.menu.connect('open-state-changed', (m, open) => {
+            if (open)
+                this._rebuild();
+        });
+        this._rebuild();
+    }
+
+    _rebuild() {
+        this.menu.removeAll();
+        this._build(this.menu);
+    }
+});
+
+// ------------------------------------------------------------------ battery
+const BatteryButton = GObject.registerClass(
+class MacW1YBatteryButton extends PanelMenu.Button {
+    _init(indicator) {
+        super._init(0.0, 'Аккумулятор', false);
+        this.add_style_class_name('macw1y-battery');
+        this._ind = indicator;
+        this._header = new PopupMenu.PopupMenuItem('Аккумулятор', {reactive: false});
+        this._header.label.add_style_class_name('macw1y-menu-header');
+        this.menu.addMenuItem(this._header);
+        this._state = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this.menu.addMenuItem(this._state);
+        sep(this.menu);
+        addItem(this.menu, 'Настройки аккумулятора…', '', () => spawn(['gnome-control-center', 'power']));
+        this.menu.connect('open-state-changed', (m, open) => {
+            if (open) {
+                const pct = this._ind._percentageLabel?.text ?? '';
+                const icon = this._ind._indicator?.icon_name ?? '';
+                const charging = /charging|charged/.test(icon);
+                this._header.label.text = `Аккумулятор ${pct}`;
+                this._state.label.text = `Источник питания: ${charging ? 'адаптер питания' : 'аккумулятор'}`;
+            }
+        });
+    }
+});
+
+// ------------------------------------------------------------------ simple icon button
+const IconButton = GObject.registerClass(
+class MacW1YIconButton extends PanelMenu.Button {
+    _init(name, gicon, onClick) {
+        super._init(0.0, name, true);
+        this.add_style_class_name('macw1y-icon-button');
+        this.add_child(new St.Icon({gicon, style_class: 'system-status-icon'}));
+        this._onClick = onClick;
+    }
+
+    vfunc_event(event) {
+        const t = event.type();
+        if (t === Clutter.EventType.BUTTON_PRESS || t === Clutter.EventType.TOUCH_BEGIN) {
+            this._onClick();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+});
+
+// ------------------------------------------------------------------ helpers
+class Restorer {
+    constructor() {
+        this._undo = [];
+    }
+
+    push(fn) {
+        this._undo.push(fn);
+    }
+
+    // keep an actor hidden even when its owner re-shows it
+    forceHide(actor) {
+        if (!actor)
+            return;
+        actor.hide();
+        const id = actor.connect('notify::visible', () => actor.visible && actor.hide());
+        this.push(() => {
+            actor.disconnect(id);
+            actor.show();
+        });
+    }
+
+    reparent(actor, newParent, index = -1) {
+        const parent = actor.get_parent();
+        const pos = parent ? parent.get_children().indexOf(actor) : -1;
+        parent?.remove_child(actor);
+        if (index < 0)
+            newParent.add_child(actor);
+        else
+            newParent.insert_child_at_index(actor, index);
+        this.push(() => {
+            actor.get_parent()?.remove_child(actor);
+            if (parent)
+                parent.insert_child_at_index(actor, Math.max(0, pos));
+        });
+    }
+
+    run() {
+        for (const fn of this._undo.reverse()) {
+            try {
+                fn();
+            } catch (e) {
+                console.warn(`[macw1y-lite] restore: ${e}`);
+            }
+        }
+        this._undo = [];
+    }
+}
+
+export class MacMenuBar {
+    constructor(dir) {
+        this._dir = dir;
+    }
+
+    _gicon(name) {
+        return Gio.icon_new_for_string(this._dir.get_child('icons').get_child(name).get_path());
+    }
+
+    enable() {
+        this._r = new Restorer();
+        this._keys = new Keys();
+        this._buttons = [];
+        this._buildAppMenus();
+        this._setupClock();
+        this._setupFlags();
+        // Quick settings indicators are created asynchronously at startup.
+        this._tries = 0;
+        this._waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
+            const qs = Main.panel.statusArea.quickSettings;
+            if (qs?._system && qs?._volumeOutput && qs?._brightness) {
+                this._setupStatus(qs);
+                this._setupControlCenter(qs);
+                this._waitId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            if (++this._tries > 50) {
+                this._waitId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    disable() {
+        if (this._waitId)
+            GLib.source_remove(this._waitId);
+        this._waitId = 0;
+        if (this._clockId)
+            GLib.source_remove(this._clockId);
+        this._clockId = 0;
+        this._r?.run();
+        for (const b of this._buttons ?? [])
+            b.destroy();
+        this._buttons = [];
+        this._keys?.destroy();
+        this._keys = this._r = null;
+    }
+
+    // ------------------------------------------------ Файл Правка Вид Окно Справка
+    _buildAppMenus() {
+        const C = K.KEY_Control_L, S = K.KEY_Shift_L;
+        const send = keys => this._keys.send(keys);
+        const app = () => Shell.WindowTracker.get_default().focus_app;
+        const defs = [
+            ['Файл', m => {
+                addItem(m, 'Новое окно', '⌘N', () => send([C, K.KEY_n]));
+                addItem(m, 'Новая вкладка', '⌘T', () => send([C, K.KEY_t]));
+                addItem(m, 'Открыть…', '⌘O', () => send([C, K.KEY_o]));
+                sep(m);
+                addItem(m, 'Закрыть окно', '⌘W', () => focusWindow()?.delete(global.get_current_time()));
+                addItem(m, 'Сохранить', '⌘S', () => send([C, K.KEY_s]));
+                sep(m);
+                addItem(m, 'Напечатать…', '⌘P', () => send([C, K.KEY_p]));
+            }],
+            ['Правка', m => {
+                addItem(m, 'Отменить', '⌘Z', () => send([C, K.KEY_z]));
+                addItem(m, 'Повторить', '⇧⌘Z', () => send([C, S, K.KEY_z]));
+                sep(m);
+                addItem(m, 'Вырезать', '⌘X', () => send([C, K.KEY_x]));
+                addItem(m, 'Скопировать', '⌘C', () => send([C, K.KEY_c]));
+                addItem(m, 'Вставить', '⌘V', () => send([C, K.KEY_v]));
+                addItem(m, 'Выбрать все', '⌘A', () => send([C, K.KEY_a]));
+                sep(m);
+                addItem(m, 'Найти…', '⌘F', () => send([C, K.KEY_f]));
+                sep(m);
+                addItem(m, 'Эмодзи и символы', '⌃⌘Пробел', () => send([C, K.KEY_period]));
+            }],
+            ['Вид', m => {
+                const w = focusWindow();
+                addItem(m, w?.is_fullscreen() ? 'Выйти из полноэкранного режима' : 'Войти в полноэкранный режим',
+                    '⌃⌘F', () => {
+                        const fw = focusWindow();
+                        if (!fw)
+                            return;
+                        if (fw.is_fullscreen())
+                            fw.unmake_fullscreen();
+                        else
+                            fw.make_fullscreen();
+                    });
+                sep(m);
+                addItem(m, 'Увеличить', '⌘+', () => send([C, K.KEY_plus]));
+                addItem(m, 'Уменьшить', '⌘−', () => send([C, K.KEY_minus]));
+                addItem(m, 'Фактический размер', '⌘0', () => send([C, K.KEY_0]));
+            }],
+            ['Окно', m => {
+                addItem(m, 'Свернуть', '⌘M', () => focusWindow()?.minimize());
+                addItem(m, 'Изменить масштаб', '', () => {
+                    const w = focusWindow();
+                    if (!w)
+                        return;
+                    if (w.is_maximized())
+                        w.unmaximize();
+                    else
+                        w.maximize();
+                });
+                sep(m);
+                addItem(m, 'Переместить все окна на передний план', '', () => {
+                    for (const w of app()?.get_windows() ?? [])
+                        w.activate(global.get_current_time());
+                });
+                const wins = app()?.get_windows() ?? [];
+                if (wins.length)
+                    sep(m);
+                for (const w of wins) {
+                    const it = addItem(m, w.get_title() || app().get_name(), '',
+                        () => Main.activateWindow(w));
+                    if (w === global.display.focus_window)
+                        it.setOrnament(PopupMenu.Ornament.CHECK);
+                }
+            }],
+            ['Справка', m => {
+                const name = app()?.get_name() ?? 'Finder';
+                addItem(m, `Справка «${name}»`, '', () => send([K.KEY_F1]));
+            }],
+        ];
+        const left = Main.panel._leftBox;
+        const after = Main.panel.statusArea['macw1y-app']?.container;
+        let idx = after ? left.get_children().indexOf(after) + 1 : left.get_n_children();
+        for (const [title, build] of defs) {
+            const b = new AppSubMenu(title, build);
+            Main.panel.addToStatusArea(`macw1y-menu-${title}`, b, idx++, 'left');
+            this._buttons.push(b);
+        }
+    }
+
+    // ------------------------------------------------ clock "Чт 3 дек. 11:17"
+    _setupClock() {
+        const dm = Main.panel.statusArea.dateMenu;
+        const orig = dm?._clockDisplay;
+        if (!orig)
+            return;
+        const label = new St.Label({style_class: 'clock macw1y-clock', y_align: Clutter.ActorAlign.CENTER});
+        const box = orig.get_parent();
+        box.insert_child_above(label, orig);
+        this._r.forceHide(orig);
+        this._r.push(() => label.destroy());
+        const ru = (GLib.get_language_names()[0] ?? '').startsWith('ru');
+        const update = () => {
+            const d = GLib.DateTime.new_now_local();
+            label.text = ru
+                ? `${WD[d.get_day_of_week() % 7]} ${d.get_day_of_month()} ${MON[d.get_month() - 1]} ${d.format('%H:%M')}`
+                : d.format('%a %-d %b %H:%M');
+        };
+        update();
+        // align updates to the minute boundary
+        const tick = () => {
+            update();
+            const s = 60 - GLib.DateTime.new_now_local().get_second();
+            this._clockId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, s, tick);
+            return GLib.SOURCE_REMOVE;
+        };
+        tick();
+        // Accessible name stays the original one
+        dm.label_actor = label;
+        this._r.push(() => {
+            dm.label_actor = orig;
+        });
+    }
+
+    // ------------------------------------------------ input source as a flag
+    _setupFlags() {
+        const kb = Main.panel.statusArea.keyboard;
+        if (!kb?._indicatorLabels)
+            return;
+        const apply = () => {
+            for (const l of Object.values(kb._indicatorLabels ?? {})) {
+                if (!l || l._macw1yOrig !== undefined && FLAGS[l._macw1yOrig] === l.text)
+                    continue;
+                const short = (l.text ?? '').toLowerCase().replace(/[^a-z]/g, '');
+                if (FLAGS[short]) {
+                    l._macw1yOrig = short;
+                    l.text = FLAGS[short];
+                }
+            }
+        };
+        apply();
+        const mgr = kb._inputSourceManager;
+        mgr?.connectObject('sources-changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            apply();
+            return GLib.SOURCE_REMOVE;
+        }), 'current-source-changed', () => apply(), this);
+        kb.add_style_class_name('macw1y-input-flag');
+        this._r.push(() => {
+            mgr?.disconnectObject(this);
+            kb.remove_style_class_name('macw1y-input-flag');
+            for (const l of Object.values(kb._indicatorLabels ?? {})) {
+                if (l?._macw1yOrig !== undefined) {
+                    l.text = l._macw1yOrig.toLowerCase();
+                    delete l._macw1yOrig;
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------ battery, Wi-Fi, Spotlight, CC glyph
+    _setupStatus(qs) {
+        const right = Main.panel._rightBox;
+        const place = btn => {
+            right.set_child_below_sibling(btn.container, qs.container);
+        };
+
+        // Battery: "46 %" then the icon, like macOS
+        const iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        const oldPct = iface.get_boolean('show-battery-percentage');
+        iface.set_boolean('show-battery-percentage', true);
+        this._r.push(() => iface.set_boolean('show-battery-percentage', oldPct));
+
+        const battery = new BatteryButton(qs._system);
+        Main.panel.addToStatusArea('macw1y-battery', battery, 0, 'right');
+        this._buttons.push(battery);
+        const sysBox = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        battery.add_child(sysBox);
+        this._r.reparent(qs._system, sysBox);
+        if (qs._system._percentageLabel && qs._system._indicator) {
+            qs._system.set_child_below_sibling(qs._system._percentageLabel, qs._system._indicator);
+            this._r.push(() => qs._system.set_child_above_sibling(qs._system._percentageLabel, qs._system._indicator));
+        }
+        place(battery);
+
+        // Wi-Fi / network
+        if (qs._network) {
+            const net = new IconButton('Wi-Fi', null, () => this._openNetwork(qs));
+            net.remove_all_children();
+            const netBox = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+            net.add_child(netBox);
+            Main.panel.addToStatusArea('macw1y-network', net, 0, 'right');
+            this._buttons.push(net);
+            this._r.reparent(qs._network, netBox);
+            place(net);
+        }
+
+        // Spotlight
+        const spot = new IconButton('Spotlight', new Gio.ThemedIcon({name: 'system-search-symbolic'}), () => {
+            if (Main.overview.visible) {
+                Main.overview.hide();
+            } else {
+                Main.overview.show();
+                Main.overview.focusSearch?.();
+            }
+        });
+        Main.panel.addToStatusArea('macw1y-spotlight', spot, 0, 'right');
+        this._buttons.push(spot);
+        place(spot);
+
+        // Control Center: hide the GNOME status pill, show the CC glyph
+        this._r.forceHide(qs._indicators);
+        const cc = new St.Icon({gicon: this._gicon('control-center-symbolic.svg'),
+            style_class: 'system-status-icon macw1y-cc-icon'});
+        qs.add_child(cc);
+        qs.add_style_class_name('macw1y-cc-button');
+        this._r.push(() => {
+            cc.destroy();
+            qs.remove_style_class_name('macw1y-cc-button');
+        });
+    }
+
+    _openNetwork(qs) {
+        const toggles = qs._network?.quickSettingsItems ?? [];
+        const wifi = toggles.find(t => t.constructor?.name === 'NMWirelessToggle' && t.visible) ??
+            toggles.find(t => t.visible && t.menu);
+        qs.menu.open(true);
+        if (wifi?.menu) {
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
+                wifi.menu.open(true);
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+    }
+
+    // ------------------------------------------------ Control Center contents
+    _setupControlCenter(qs) {
+        // GNOME-only rows / tiles
+        this._r.forceHide(qs._system?._systemItem);
+        for (const ind of [qs._powerProfiles, qs._darkMode, qs._rfkill]) {
+            for (const item of ind?.quickSettingsItems ?? [])
+                this._r.forceHide(item);
+        }
+        // macOS names
+        for (const item of qs._nightLight?.quickSettingsItems ?? []) {
+            const old = item.title;
+            item.title = 'Night Shift';
+            this._r.push(() => {
+                item.title = old;
+            });
+        }
+        // Slider modules with headings: "Дисплей", "Звук"
+        const heading = (slider, text) => {
+            if (!slider)
+                return;
+            const inner = slider.get_child();
+            if (!inner)
+                return;
+            const v = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true,
+                style_class: 'macw1y-module'});
+            const l = new St.Label({text, style_class: 'macw1y-module-title'});
+            slider.set_child(null);
+            v.add_child(l);
+            v.add_child(inner);
+            slider.set_child(v);
+            this._r.push(() => {
+                v.remove_child(inner);
+                slider.set_child(inner);
+                v.destroy();
+            });
+        };
+        heading(qs._brightness?.quickSettingsItems?.[0], 'Дисплей');
+        heading(qs._volumeOutput?.quickSettingsItems?.[0], 'Звук');
+    }
+}

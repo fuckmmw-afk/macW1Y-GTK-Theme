@@ -123,6 +123,8 @@ gsettings set $B.appfolder blur false
 gsettings set $B.applications blur false
 gsettings set $B.lockscreen blur true
 gsettings set $B.screenshot blur false
+# popups: keep the blur, but let the theme draw them (BMS style 3 is dark glass)
+gsettings set $B.popup override-background false
 gsettings set $B.window-list blur false
 gsettings set $B.coverflow-alt-tab blur false
 

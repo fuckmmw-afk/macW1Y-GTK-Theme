@@ -8,6 +8,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -43,20 +44,19 @@ class MacW1YLogoMenu extends PanelMenu.Button {
         };
         const sep = () => this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        add('Об этом компьютере', () => spawn(['gnome-control-center', 'system']));
+        add('Об этом Mac', () => spawn(['gnome-control-center', 'system']));
         sep();
         add('Системные настройки…', () => spawn(['gnome-control-center']));
-        add('Настройки macW1Y…', () => spawn(['macw1y-tweaks']));
-        add('Центр приложений…', () => spawn(['gnome-software']));
+        add('App Store…', () => spawn(['gnome-software']));
         sep();
-        add('Мониторинг системы', () => spawn(['gnome-system-monitor']));
+        add('Завершить принудительно…', () => spawn(['gnome-system-monitor']));
         sep();
-        add('Сон', () => sys.activateSuspend());
+        add('Режим сна', () => sys.activateSuspend());
         add('Перезагрузить…', () => sys.activateRestart());
         add('Выключить…', () => sys.activatePowerOff());
         sep();
         add('Заблокировать экран', () => sys.activateLockScreen());
-        add('Завершить сеанс…', () => sys.activateLogout());
+        add(`Завершить сеанс «${GLib.get_real_name() || GLib.get_user_name()}»…`, () => sys.activateLogout());
     }
 });
 
@@ -96,14 +96,13 @@ class MacW1YAppMenu extends PanelMenu.Button {
 
     _sync() {
         this._app = Main.overview.visible ? null : this._tracker.focus_app;
-        this._label.text = this._app ? this._app.get_name() : 'Рабочий стол';
+        this._label.text = this._app ? this._app.get_name() : 'Finder';
         const hasApp = !!this._app;
         this._newWindow.visible = hasApp;
         this._hide.visible = hasApp;
         this._quit.visible = hasApp;
         if (hasApp)
             this._quit.label.text = `Завершить ${this._app.get_name()}`;
-        this.reactive = hasApp;
     }
 
     destroy() {

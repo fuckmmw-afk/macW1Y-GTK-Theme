@@ -472,3 +472,45 @@ StEntry.search-entry {
 .app-well-app .overview-icon {
   border-radius: 14px;
 }
+/* ---------------- macOS menu bar items (menubar.js) ---------------- */
+#panel .macw1y-menu-title {
+  font-weight: 400;
+  -natural-hpadding: 9px;
+  -minimum-hpadding: 6px;
+}
+#panel .macw1y-app-name {
+  font-weight: 700;
+}
+.macw1y-accel {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12.5px;
+  padding-left: 24px;
+}
+.popup-menu-item:hover .macw1y-accel,
+.popup-menu-item:focus .macw1y-accel {
+  color: rgba(255, 255, 255, 0.8);
+}
+.macw1y-menu-header {
+  font-weight: 700;
+}
+#panel .macw1y-battery .power-status StLabel,
+#panel .power-status StLabel {
+  font-size: 12px;
+  font-weight: 500;
+  padding-right: 3px;
+}
+#panel .macw1y-input-flag StLabel {
+  font-size: 14px;
+}
+#panel .macw1y-cc-icon {
+  icon-size: 15px;
+}
+#panel .macw1y-icon-button .system-status-icon {
+  icon-size: 15px;
+}
+.macw1y-module-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0 2px 6px;
+  color: rgba(255, 255, 255, 0.9);
+}
