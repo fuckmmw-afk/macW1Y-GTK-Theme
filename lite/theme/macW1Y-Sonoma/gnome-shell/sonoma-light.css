@@ -841,3 +841,50 @@ stage {
   box-shadow: none;
   border-width: 0;
 }
+
+/* ---- Spotlight ---- */
+.macw1y-spotlight {
+  border-radius: 12px;
+  background-color: rgba(236, 236, 238, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  color: rgba(0, 0, 0, 0.85);
+}
+.macw1y-spotlight-bar { padding: 10px 14px; spacing: 10px; }
+.macw1y-spotlight-glass { icon-size: 22px; color: rgba(0, 0, 0, 0.45); }
+.macw1y-spotlight-entry,
+.macw1y-spotlight-entry:focus,
+.macw1y-spotlight-entry:hover {
+  font-size: 22px;
+  font-weight: 300;
+  color: rgba(0, 0, 0, 0.85);
+  background-color: transparent;
+  border-width: 0;
+  box-shadow: none;
+  padding: 2px 0;
+  min-height: 30px;
+  caret-color: #007aff;
+  selection-background-color: rgba(0, 122, 255, 0.3);
+}
+.macw1y-spotlight-entry StLabel.hint-text { color: rgba(0, 0, 0, 0.35); }
+.macw1y-spotlight-results {
+  padding: 4px 8px 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+.macw1y-spotlight-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.45);
+  padding: 6px 8px 3px;
+}
+.macw1y-spotlight-row {
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: rgba(0, 0, 0, 0.85);
+  background-color: transparent;
+  font-size: 13px;
+}
+.macw1y-spotlight-row StBoxLayout { spacing: 10px; }
+.macw1y-spotlight-row:selected {
+  background-color: #007aff;
+  color: #ffffff;
+}

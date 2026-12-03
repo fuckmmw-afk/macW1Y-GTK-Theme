@@ -520,7 +520,9 @@ export class MacMenuBar {
 
         // Spotlight
         const spot = new IconButton('Spotlight', new Gio.ThemedIcon({name: 'system-search-symbolic'}), () => {
-            if (Main.overview.visible) {
+            if (Main.panel._macw1ySpotlight) {
+                Main.panel._macw1ySpotlight.toggle();
+            } else if (Main.overview.visible) {
                 Main.overview.hide();
             } else {
                 Main.overview.show();
