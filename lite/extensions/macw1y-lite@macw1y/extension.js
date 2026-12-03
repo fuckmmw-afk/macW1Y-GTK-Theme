@@ -65,7 +65,11 @@ export default class MacW1YLite extends Extension {
             hot.make_directory(null);
         } catch {}
         const copy = hot.get_child(`${file.replace('.js', '')}-${Date.now()}.js`);
-        this.dir.get_child(file).copy(copy, Gio.FileCopyFlags.OVERWRITE, null, null);
+        // relative imports ('./flyout.js') must still resolve to the extension dir
+        const [, bytes] = this.dir.get_child(file).load_contents(null);
+        const src = new TextDecoder().decode(bytes).replaceAll("from './", `from '${this.dir.get_uri()}/`);
+        copy.replace_contents(new TextEncoder().encode(src), null, false,
+            Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         const mod = await import(copy.get_uri());
         this._stop(name);
         this._start(name, mod[cls], needsDir);

@@ -18,6 +18,8 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 
+import {FlyoutItem} from './flyout.js';
+
 function spawn(argv) {
     try {
         Util.spawn(argv);
@@ -53,12 +55,8 @@ class MacW1YLogoMenu extends PanelMenu.Button {
         add('Системные настройки…', () => spawn(['gnome-control-center']));
         add('App Store…', () => spawn(['gnome-software']));
         sep();
-        this._recent = new PopupMenu.PopupSubMenuMenuItem('Недавние объекты');
+        this._recent = new FlyoutItem('Недавние объекты', menu => this._fillRecent(menu));
         this.menu.addMenuItem(this._recent);
-        this.menu.connect('open-state-changed', (m, open) => {
-            if (open)
-                this._fillRecent();
-        });
         sep();
         add('Завершить принудительно…', () => spawn(['gnome-system-monitor']), '⌥⌘⎋');
         sep();
@@ -72,9 +70,7 @@ class MacW1YLogoMenu extends PanelMenu.Button {
     }
 
     // "Недавние объекты": the last documents from GTK's recently-used list
-    _fillRecent() {
-        const menu = this._recent.menu;
-        menu.removeAll();
+    _fillRecent(menu) {
         let uris = [];
         try {
             const path = GLib.build_filenamev([GLib.get_user_data_dir(), 'recently-used.xbel']);

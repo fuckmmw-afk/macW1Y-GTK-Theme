@@ -892,3 +892,8 @@ stage {
 /* notification banners: top-right, macOS width */
 .macw1y-banner-bin { padding: 6px 10px 0 0; }
 .macw1y-banner-bin .notification-banner { width: 344px; border-radius: 16px; }
+
+/* macOS submenu row + flyout */
+.macw1y-flyout-chevron { font-size: 15px; font-weight: 600; color: rgba(0,0,0,0.5); padding-left: 24px; }
+.macw1y-flyout-item:active, .macw1y-flyout-item:hover { background-color: #007aff; color: #ffffff; }
+.macw1y-flyout-item:active .macw1y-flyout-chevron, .macw1y-flyout-item:hover .macw1y-flyout-chevron { color: #ffffff; }
