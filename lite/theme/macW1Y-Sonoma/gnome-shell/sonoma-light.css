@@ -640,3 +640,15 @@ stage {
   padding: 0 2px 6px;
   color: rgba(0, 0, 0, 0.85);
 }
+.popup-menu-item:insensitive .macw1y-menu-header {
+  color: rgba(0, 0, 0, 0.85);
+}
+/* notifications stacked above the widgets (menubar.js) */
+.macw1y-nc-list {
+  width: 21em;
+  margin: 0 0 4px;
+  padding: 0;
+}
+.macw1y-nc-list .message-list-controls {
+  padding: 4px 2px 0;
+}

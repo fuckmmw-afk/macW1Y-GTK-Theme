@@ -232,6 +232,7 @@ export class MacMenuBar {
         step('app menus', () => this._buildAppMenus());
         step('clock', () => this._setupClock());
         step('flags', () => this._setupFlags());
+        step('notification center', () => this._setupNotificationCenter());
         // Quick settings indicators are created asynchronously at startup.
         this._tries = 0;
         this._waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
@@ -386,35 +387,68 @@ export class MacMenuBar {
         });
     }
 
+    // ------------------------------------------------ Notification Center
+    // macOS: one column of notifications above the widgets, no date header,
+    // nothing shown for "no notifications".
+    _setupNotificationCenter() {
+        const dm = Main.panel.statusArea.dateMenu;
+        const list = dm?._messageList;
+        const column = dm?._calendar?.get_parent();
+        if (!list || !column)
+            return;
+        this._r.forceHide(dm._date);
+        // "Добавить мировые часы…" is a GNOME-ism: show the widget only when clocks exist
+        const wc = new Gio.Settings({schema_id: 'org.gnome.shell.world-clocks'});
+        if (!wc.get_value('locations').n_children())
+            this._r.forceHide(dm._clocksItem);
+        this._r.reparent(list, column, 0);
+        list.add_style_class_name('macw1y-nc-list');
+        const view = list._messageView;
+        const sync = () => {
+            list.visible = !view.empty;
+        };
+        view.connectObject('notify::empty', sync, this);
+        sync();
+        this._r.push(() => {
+            view.disconnectObject(this);
+            list.remove_style_class_name('macw1y-nc-list');
+            list.visible = true;
+        });
+    }
+
     // ------------------------------------------------ input source as a flag
+    // Labels are (re)created by the keyboard indicator at any time, so hook
+    // the container and each label's text instead of a one-off pass.
     _setupFlags() {
         const kb = Main.panel.statusArea.keyboard;
-        if (!kb?._indicatorLabels)
+        const box = kb?._container;
+        if (!box)
             return;
-        const apply = () => {
-            for (const l of Object.values(kb._indicatorLabels ?? {})) {
-                if (!l || l._macw1yOrig !== undefined && FLAGS[l._macw1yOrig] === l.text)
-                    continue;
-                const short = (l.text ?? '').toLowerCase().replace(/[^a-z]/g, '');
-                if (FLAGS[short]) {
-                    l._macw1yOrig = short;
-                    l.text = FLAGS[short];
-                }
+        const hooked = new Map();
+        const flagify = l => {
+            const code = (l.text ?? '').toLowerCase().replace(/[^a-z]/g, '');
+            if (FLAGS[code]) {
+                l._macw1yOrig = l.text;
+                l.text = FLAGS[code];
             }
         };
-        apply();
-        const mgr = kb._inputSourceManager;
-        mgr?.connectObject('sources-changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-            apply();
-            return GLib.SOURCE_REMOVE;
-        }), 'current-source-changed', () => apply(), this);
+        const hook = l => {
+            if (!(l instanceof St.Label) || hooked.has(l))
+                return;
+            hooked.set(l, l.connect('notify::text', () => flagify(l)));
+            l.connect('destroy', () => hooked.delete(l));
+            flagify(l);
+        };
+        box.get_children().forEach(hook);
+        const addId = box.connect('child-added', (b, c) => hook(c));
         kb.add_style_class_name('macw1y-input-flag');
         this._r.push(() => {
-            mgr?.disconnectObject(this);
+            box.disconnect(addId);
             kb.remove_style_class_name('macw1y-input-flag');
-            for (const l of Object.values(kb._indicatorLabels ?? {})) {
-                if (l?._macw1yOrig !== undefined) {
-                    l.text = l._macw1yOrig.toLowerCase();
+            for (const [l, id] of hooked) {
+                l.disconnect(id);
+                if (l._macw1yOrig !== undefined) {
+                    l.text = l._macw1yOrig;
                     delete l._macw1yOrig;
                 }
             }
@@ -515,13 +549,17 @@ export class MacMenuBar {
                 this._r.forceHide(item);
         }
         // macOS names
-        for (const item of qs._nightLight?.quickSettingsItems ?? []) {
-            const old = item.title;
-            item.title = 'Night Shift';
-            this._r.push(() => {
-                item.title = old;
-            });
-        }
+        const rename = (items, title) => {
+            for (const item of items ?? []) {
+                const old = item.title;
+                item.title = title;
+                this._r.push(() => {
+                    item.title = old;
+                });
+            }
+        };
+        rename(qs._nightLight?.quickSettingsItems, 'Night Shift');
+        rename(qs._doNotDisturb?.quickSettingsItems, 'Фокусирование');
         // Slider modules with headings: "Дисплей", "Звук"
         const heading = (slider, text) => {
             if (!slider)
@@ -544,5 +582,31 @@ export class MacMenuBar {
         };
         heading(qs._brightness?.quickSettingsItems?.[0], 'Дисплей');
         heading(qs._volumeOutput?.quickSettingsItems?.[0], 'Звук');
+
+        // macOS order: connectivity/Focus tiles on top, then Display, Sound.
+        const grid = qs.menu._grid;
+        const modules = [qs._brightness, qs._volumeOutput, qs._volumeInput]
+            .flatMap(i => i?.quickSettingsItems ?? []).filter(a => a.get_parent() === grid);
+        const firstToggle = grid.get_children().find(c => !modules.includes(c) &&
+            c !== qs._system?._systemItem);
+        const bgApps = qs._backgroundApps?.quickSettingsItems?.[0];
+        const anchor = bgApps?.get_parent() === grid ? bgApps : null;
+        for (const m of modules) {
+            if (anchor)
+                grid.set_child_below_sibling(m, anchor);
+            else
+                grid.set_child_above_sibling(m, null);
+        }
+        // spacer actor the grid keeps before background apps
+        const spacer = grid.get_children().find(c => c.constructor.name === 'Clutter_Actor');
+        if (spacer)
+            for (const m of modules)
+                grid.set_child_below_sibling(m, spacer);
+        this._r.push(() => {
+            for (const m of [...modules].reverse()) {
+                if (firstToggle?.get_parent() === grid)
+                    grid.set_child_below_sibling(m, firstToggle);
+            }
+        });
     }
 }
