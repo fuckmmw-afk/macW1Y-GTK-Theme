@@ -1,0 +1,22 @@
+/* macW1Y lock screen — loaded by the extension, so it also applies in the
+   unlock-dialog session mode, where the user theme is not active. */
+.unlock-dialog-clock { spacing: 0; }
+.unlock-dialog-clock-date {
+  font-size: 22px; font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+}
+.unlock-dialog-clock-time {
+  font-size: 112px; font-weight: 700; padding: 0;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.2);
+}
+.unlock-dialog-clock-hint { color: transparent; }
+
+/* menu bar on the lock screen: status icons only, like macOS */
+#panel.unlock-screen { background-color: transparent; }
+#panel.unlock-screen .clock-display,
+#panel.unlock-screen .workspace-dot { color: transparent; background-color: transparent; }
+
+/* name and password field */
+.unlock-dialog .user-widget-label { font-size: 15px; font-weight: 600; color: #ffffff; }

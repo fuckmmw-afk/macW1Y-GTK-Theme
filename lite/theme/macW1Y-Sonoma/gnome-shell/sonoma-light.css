@@ -930,3 +930,4 @@ stage {
 .macw1y-osd-segs { spacing: 1px; }
 .macw1y-osd-seg { width: 9px; height: 7px; background-color: rgba(0, 0, 0, 0.14); }
 .macw1y-osd-seg:checked { background-color: rgba(0, 0, 0, 0.72); }
+

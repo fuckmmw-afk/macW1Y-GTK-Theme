@@ -1,0 +1,9 @@
+{
+  "uuid": "macw1y-lock@macw1y",
+  "name": "macW1Y Lock Screen",
+  "description": "macOS 14/15 lock screen: clock at the top, date above time, password prompt below, sharp wallpaper.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/fuckmmw-afk/macW1Y-GTK-Theme",
+  "version": 1
+}
