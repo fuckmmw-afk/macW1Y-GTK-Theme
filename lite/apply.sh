@@ -76,6 +76,7 @@ gsettings set org.gnome.shell.extensions.blur-my-shell.popup blur-calendar false
 gsettings set org.gnome.settings-daemon.plugins.housekeeping donation-reminder-enabled false 2>/dev/null || true
 # macOS app names (Finder, Системные настройки, App Store, …)
 bash "$HERE/apps.sh"
+bash "$HERE/firefox.sh"
 # macOS lock screen shows the wallpaper sharp
 gsettings set org.gnome.shell.extensions.blur-my-shell.lockscreen blur false 2>/dev/null || true
 # macOS keys: ⌘Space = Spotlight (macw1y-lite), ⌃Space = next input source

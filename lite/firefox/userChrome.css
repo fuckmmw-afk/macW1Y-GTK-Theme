@@ -1,0 +1,329 @@
+/* macW1Y Lite — Firefox as Safari 17/18 (macOS 14/15), "Separate" tab layout:
+ *
+ *  ● ● ●  ▢  ‹ ›        [  🔒 apple.com            ↻ ]         ⬆ ＋ ⧉
+ *  ┌───────────────┬───────────────┬───────────────┐
+ *  │   Вкладка 1   │   Вкладка 2   │   Вкладка 3   │   equal-width tabs
+ *
+ * Installed by lite/firefox.sh into every profile (with
+ * toolkit.legacyUserProfileCustomizations.stylesheets = true).
+ */
+
+:root {
+    --mac-toolbar: #f6f6f6;
+    --mac-tabbar: #e3e3e3;
+    --mac-tab-hover: #d9d9d9;
+    --mac-tab-active: #f6f6f6;
+    --mac-field: #e4e4e4;
+    --mac-field-focus: #ffffff;
+    --mac-line: rgba(0, 0, 0, 0.12);
+    --mac-text: #1d1d1f;
+    --mac-dim: #6e6e73;
+    --mac-accent: #007aff;
+    --mac-font: -apple-system, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --mac-toolbar: #2c2c2e;
+        --mac-tabbar: #1f1f21;
+        --mac-tab-hover: #29292b;
+        --mac-tab-active: #3a3a3c;
+        --mac-field: #3a3a3c;
+        --mac-field-focus: #1c1c1e;
+        --mac-line: rgba(255, 255, 255, 0.10);
+        --mac-text: #f5f5f7;
+        --mac-dim: #98989d;
+        --mac-accent: #0a84ff;
+    }
+}
+
+#navigator-toolbox,
+#navigator-toolbox * {
+    font-family: var(--mac-font) !important;
+}
+
+#navigator-toolbox {
+    display: flex !important;
+    flex-direction: column !important;
+    background: var(--mac-toolbar) !important;
+    border-bottom: 1px solid var(--mac-line) !important;
+    position: relative !important;
+}
+
+/* ---- rows: toolbar first, tab strip below it ---------------------------- */
+#titlebar,
+#TabsToolbar {
+    order: 2 !important;
+}
+#nav-bar {
+    order: 1 !important;
+    background: var(--mac-toolbar) !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 52px !important;
+    padding-inline-start: 84px !important;   /* room for the traffic lights */
+    padding-inline-end: 8px !important;
+}
+#PersonalToolbar {
+    order: 3 !important;
+    background: var(--mac-toolbar) !important;
+}
+
+/* the toolbar is the drag area */
+#nav-bar {
+    -moz-window-dragging: drag !important;
+}
+#nav-bar toolbarbutton,
+#urlbar-container {
+    -moz-window-dragging: no-drag !important;
+}
+
+/* ---- traffic lights --------------------------------------------------------
+ * The button box lives in the tab strip; pin it to the toolbar row. */
+.titlebar-buttonbox-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    height: 52px !important;
+    padding-inline-start: 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    z-index: 3 !important;
+    order: -1 !important;
+}
+.titlebar-buttonbox {
+    flex-direction: row !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.titlebar-close { order: 1 !important; }
+.titlebar-min { order: 2 !important; }
+.titlebar-max,
+.titlebar-restore { order: 3 !important; }
+
+.titlebar-button {
+    appearance: none !important;
+    -moz-appearance: none !important;
+    width: 12px !important;
+    min-width: 12px !important;
+    height: 12px !important;
+    min-height: 12px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    border: 0.5px solid rgba(0, 0, 0, 0.18) !important;
+    box-shadow: none !important;
+}
+.titlebar-button > .toolbarbutton-icon {
+    width: 8px !important;
+    height: 8px !important;
+    opacity: 0 !important;
+    -moz-context-properties: stroke, fill !important;
+    stroke: rgba(0, 0, 0, 0.6) !important;
+    fill: rgba(0, 0, 0, 0.6) !important;
+}
+.titlebar-buttonbox:hover .titlebar-button > .toolbarbutton-icon {
+    opacity: 1 !important;
+}
+.titlebar-close { background: #ff5f57 !important; }
+.titlebar-min { background: #febc2e !important; }
+.titlebar-max,
+.titlebar-restore { background: #28c840 !important; }
+.titlebar-close:hover { background: #ff5f57 !important; }
+.titlebar-min:hover { background: #febc2e !important; }
+.titlebar-max:hover,
+.titlebar-restore:hover { background: #28c840 !important; }
+.titlebar-close:active { background: #bf4943 !important; }
+.titlebar-min:active { background: #bf8e22 !important; }
+.titlebar-max:active,
+.titlebar-restore:active { background: #1d9730 !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-button {
+    background: #d1d1d1 !important;
+    border-color: rgba(0, 0, 0, 0.10) !important;
+}
+
+/* hide the empty spacers GNOME layout leaves around the strip */
+.titlebar-spacer {
+    display: none !important;
+}
+
+/* ---- toolbar buttons -------------------------------------------------------- */
+#nav-bar toolbarbutton {
+    --toolbarbutton-border-radius: 6px !important;
+    --toolbarbutton-hover-background: rgba(0, 0, 0, 0.06) !important;
+    --toolbarbutton-active-background: rgba(0, 0, 0, 0.10) !important;
+}
+#nav-bar .toolbarbutton-1 {
+    fill: var(--mac-dim) !important;
+    color: var(--mac-dim) !important;
+}
+/* Safari has no account/extensions buttons in the default toolbar */
+#fxa-toolbar-menu-button,
+#unified-extensions-button,
+#firefox-view-button,
+#alltabs-button,
+#save-to-pocket-button {
+    display: none !important;
+}
+
+/* ---- address field ------------------------------------------------------------ */
+#urlbar-container {
+    flex: 0 1 620px !important;
+    min-width: 280px !important;
+    margin-inline: auto !important;
+}
+#urlbar {
+    --urlbar-height: 34px !important;
+    --toolbar-field-background-color: var(--mac-field) !important;
+    --toolbar-field-focus-background-color: var(--mac-field-focus) !important;
+    color: var(--mac-text) !important;
+    font-size: 13px !important;
+}
+#urlbar-background {
+    background: var(--mac-field) !important;
+    border: none !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+#urlbar[focused] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+    background: var(--mac-field-focus) !important;
+    outline: 3px solid color-mix(in srgb, var(--mac-accent) 45%, transparent) !important;
+    outline-offset: 0 !important;
+}
+/* centered address while not editing, like Safari */
+#urlbar:not([focused]) #urlbar-input {
+    text-align: center !important;
+}
+#urlbar-input::placeholder {
+    color: var(--mac-dim) !important;
+    text-align: center !important;
+}
+/* no "Firefox" search chip, no tracking shield, no star */
+#urlbar-searchmode-switcher,
+#searchmode-switcher-chicklet,
+#tracking-protection-icon-container,
+#star-button-box,
+#pageActionButton,
+#identity-permission-box,
+#translations-button {
+    display: none !important;
+}
+#identity-box {
+    margin-inline-end: 0 !important;
+}
+
+/* ---- tabs ------------------------------------------------------------------------ */
+#TabsToolbar {
+    background: var(--mac-tabbar) !important;
+    border-top: 1px solid var(--mac-line) !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    -moz-window-dragging: no-drag !important;
+}
+#TabsToolbar .toolbar-items {
+    align-items: stretch !important;
+}
+#tabbrowser-tabs {
+    --tab-min-height: 30px !important;
+    --tab-min-width: 120px !important;
+    --tab-border-radius: 0 !important;
+    --tab-block-margin: 0 !important;
+    --tab-shadow-max-size: 0 !important;
+    min-height: 30px !important;
+    border-inline-start: none !important;
+    padding-inline-start: 0 !important;
+}
+.tabbrowser-tab {
+    flex: 1 1 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border-inline-end: 1px solid var(--mac-line) !important;
+}
+.tabbrowser-tab[pinned] {
+    flex: 0 0 auto !important;
+}
+.tab-background {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+    background: var(--mac-tab-hover) !important;
+}
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[visuallyselected] .tab-background {
+    background: var(--mac-tab-active) !important;
+}
+.tab-content {
+    justify-content: center !important;
+    padding-inline: 26px !important;
+    position: relative !important;
+}
+.tab-content > .tab-label-container {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: max-content !important;
+}
+.tab-content > .tab-icon-stack {
+    margin-inline-end: 6px !important;
+}
+.tab-label {
+    font-size: 12px !important;
+    color: var(--mac-text) !important;
+}
+.tabbrowser-tab:not([selected]) .tab-label {
+    color: var(--mac-dim) !important;
+}
+/* close button on the left edge, only on hover */
+.tab-close-button {
+    position: absolute !important;
+    inset-inline-start: 6px !important;
+    width: 16px !important;
+    height: 16px !important;
+    padding: 3px !important;
+    border-radius: 4px !important;
+    opacity: 0 !important;
+}
+.tabbrowser-tab:hover .tab-close-button {
+    opacity: 1 !important;
+}
+.tab-close-button:hover {
+    background: rgba(0, 0, 0, 0.08) !important;
+}
+.tab-secondary-label,
+.tab-context-line {
+    display: none !important;
+}
+#tabs-newtab-button,
+#new-tab-button {
+    margin: 0 !important;
+    padding-inline: 6px !important;
+}
+#tabs-newtab-button .toolbarbutton-icon,
+#new-tab-button .toolbarbutton-icon {
+    border-radius: 6px !important;
+}
+
+/* Safari hides the strip when only one tab is open (the traffic lights
+ * live inside it, so it shrinks to nothing instead of collapsing) */
+#TabsToolbar:not(:has(.tabbrowser-tab ~ .tabbrowser-tab)) {
+    min-height: 0 !important;
+    max-height: 0 !important;
+    border-top: none !important;
+}
+#TabsToolbar:not(:has(.tabbrowser-tab ~ .tabbrowser-tab)) .toolbar-items {
+    visibility: hidden !important;
+}
+
+/* ---- menus ------------------------------------------------------------------------ */
+menupopup,
+panel {
+    --panel-border-radius: 10px !important;
+    --arrowpanel-border-radius: 10px !important;
+}
