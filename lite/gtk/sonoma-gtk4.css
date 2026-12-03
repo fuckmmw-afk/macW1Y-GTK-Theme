@@ -444,3 +444,112 @@ preferencesgroup .heading {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* ---------------- Terminal (Ptyxis) → macOS Terminal.app ----------------
+   Ptyxis paints its header with the terminal palette and the PNG traffic
+   lights never show there; draw a real Terminal.app title bar instead.
+   Discs are radial gradients so they stay round whatever height the bar
+   allocates to the buttons. */
+window.ptyxis-window .visual-bell-area,
+window.ptyxis-window headerbar.main-header-bar {
+  background-color: #e8e6e8;
+  background-image: none;
+  color: rgba(0, 0, 0, 0.85);
+  box-shadow: none;
+}
+window.ptyxis-window .visual-bell-area {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+window.ptyxis-window headerbar.main-header-bar {
+  min-height: 28px;
+  padding: 0 4px;
+  border: none;
+}
+window.ptyxis-window:backdrop .visual-bell-area,
+window.ptyxis-window:backdrop headerbar.main-header-bar {
+  background-color: #f6f6f6;
+  color: rgba(0, 0, 0, 0.35);
+}
+window.ptyxis-window headerbar.main-header-bar splitbutton > button,
+window.ptyxis-window headerbar.main-header-bar splitbutton > menubutton > button,
+window.ptyxis-window headerbar.main-header-bar > windowhandle button:not(.close):not(.minimize):not(.maximize) {
+  min-height: 22px;
+  min-width: 22px;
+  padding: 0 4px;
+  margin: 3px 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+window.ptyxis-window headerbar.main-header-bar splitbutton > button:hover,
+window.ptyxis-window headerbar.main-header-bar splitbutton > menubutton > button:hover,
+window.ptyxis-window headerbar.main-header-bar > windowhandle button:not(.close):not(.minimize):not(.maximize):hover {
+  background-color: rgba(0, 0, 0, 0.07);
+}
+window.ptyxis-window headerbar.main-header-bar splitbutton {
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+window.ptyxis-window headerbar.main-header-bar splitbutton > separator {
+  background: none;
+  min-width: 0;
+}
+window.ptyxis-window headerbar windowcontrols {
+  border-spacing: 8px;
+  padding: 0 0 0 4px;
+  margin: 0;
+}
+window.ptyxis-window headerbar windowcontrols button,
+window.ptyxis-window headerbar windowcontrols button:hover,
+window.ptyxis-window headerbar windowcontrols button:active,
+window.ptyxis-window headerbar windowcontrols button:backdrop {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-size: auto;
+  background-repeat: no-repeat;
+  opacity: 1;
+}
+window.ptyxis-window headerbar windowcontrols button > image {
+  -gtk-icon-size: 8px;
+  min-width: 8px;
+  min-height: 8px;
+  opacity: 0;
+}
+window.ptyxis-window headerbar windowcontrols button.close {
+  background-image: radial-gradient(circle 6px at center, #ff5f57 5.2px, #e0443e 5.5px, #e0443e 6px, transparent 6.4px);
+}
+window.ptyxis-window headerbar windowcontrols button.minimize {
+  background-image: radial-gradient(circle 6px at center, #febc2e 5.2px, #dea123 5.5px, #dea123 6px, transparent 6.4px);
+}
+window.ptyxis-window headerbar windowcontrols button.maximize {
+  background-image: radial-gradient(circle 6px at center, #28c840 5.2px, #1aab29 5.5px, #1aab29 6px, transparent 6.4px);
+}
+window.ptyxis-window:backdrop headerbar windowcontrols:not(:hover) button {
+  background-image: radial-gradient(circle 6px at center, #dcdcdc 5.2px, #c8c8c8 5.5px, #c8c8c8 6px, transparent 6.4px);
+}
+
+@media (prefers-color-scheme: dark) {
+  window.ptyxis-window .visual-bell-area,
+  window.ptyxis-window headerbar.main-header-bar {
+    background-color: #383838;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  window.ptyxis-window .visual-bell-area {
+    border-bottom-color: rgba(0, 0, 0, 0.6);
+  }
+  window.ptyxis-window:backdrop .visual-bell-area,
+  window.ptyxis-window:backdrop headerbar.main-header-bar {
+    background-color: #2c2c2c;
+    color: rgba(255, 255, 255, 0.35);
+  }
+  window.ptyxis-window:backdrop headerbar windowcontrols:not(:hover) button {
+    background-image: radial-gradient(circle 6px at center, #5a5a5a 5.2px, #4a4a4a 5.5px, #4a4a4a 6px, transparent 6.4px);
+  }
+}
