@@ -72,19 +72,46 @@ class MacW1YAppMenu extends PanelMenu.Button {
         });
         this.add_child(this._label);
 
-        this._newWindow = new PopupMenu.PopupMenuItem('Новое окно');
-        this._newWindow.connect('activate', () => this._app?.open_new_window(-1));
-        this.menu.addMenuItem(this._newWindow);
-        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._hide = new PopupMenu.PopupMenuItem('Скрыть');
-        this._hide.connect('activate', () => {
-            for (const w of this._app?.get_windows() ?? [])
+        // macOS application menu:
+        //   О программе «X» / Настройки… ⌘, / Скрыть X ⌘H / Скрыть остальные ⌥⌘H /
+        //   Показать все / Завершить X ⌘Q
+        const item = (label, accel, cb) => {
+            const it = new PopupMenu.PopupMenuItem(label);
+            if (accel) {
+                it.add_child(new St.Label({text: accel, style_class: 'macw1y-accel', x_expand: true,
+                    x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER}));
+            }
+            it.connect('activate', cb);
+            this.menu.addMenuItem(it);
+            return it;
+        };
+        const sep = () => this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const appWindows = app => app?.get_windows().filter(w => !w.skip_taskbar) ?? [];
+        this._about = item('О программе', '', () => {
+            const id = this._app?.get_id()?.replace(/\.desktop$/, '');
+            if (id)
+                spawn(['gnome-software', `--details=${id}`]);
+        });
+        sep();
+        this._prefs = item('Настройки…', '⌘,', () => this._sendCtrl(Clutter.KEY_comma));
+        sep();
+        this._hide = item('Скрыть', '⌘H', () => {
+            for (const w of appWindows(this._app))
                 w.minimize();
         });
-        this.menu.addMenuItem(this._hide);
-        this._quit = new PopupMenu.PopupMenuItem('Завершить');
-        this._quit.connect('activate', () => this._app?.request_quit());
-        this.menu.addMenuItem(this._quit);
+        this._hideOthers = item('Скрыть остальные', '⌥⌘H', () => {
+            for (const a of Shell.AppSystem.get_default().get_running()) {
+                if (a !== this._app)
+                    appWindows(a).forEach(w => w.minimize());
+            }
+        });
+        this._showAll = item('Показать все', '', () => {
+            for (const a of Shell.AppSystem.get_default().get_running())
+                appWindows(a).forEach(w => w.unminimize());
+        });
+        sep();
+        this._quit = item('Завершить', '⌘Q', () => this._app?.request_quit());
+        this._appItems = [this._about, this._prefs, this._hide, this._hideOthers, this._quit];
 
         this._tracker = Shell.WindowTracker.get_default();
         this._tracker.connectObject('notify::focus-app', () => this._sync(), this);
@@ -98,14 +125,32 @@ class MacW1YAppMenu extends PanelMenu.Button {
         this._app = Main.overview.visible ? null : this._tracker.focus_app;
         this._label.text = this._app ? this._app.get_name() : 'Finder';
         const hasApp = !!this._app;
-        this._newWindow.visible = hasApp;
-        this._hide.visible = hasApp;
-        this._quit.visible = hasApp;
-        if (hasApp)
-            this._quit.label.text = `Завершить ${this._app.get_name()}`;
+        for (const it of this._appItems)
+            it.visible = hasApp;
+        if (hasApp) {
+            const name = this._app.get_name();
+            this._about.label.text = `О программе «${name}»`;
+            this._hide.label.text = `Скрыть ${name}`;
+            this._quit.label.text = `Завершить ${name}`;
+        }
+    }
+
+    // ⌘, → Ctrl+, in the focused app (GNOME apps' Preferences shortcut)
+    _sendCtrl(key) {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 90, () => {
+            const seat = global.stage.context.get_backend().get_default_seat();
+            this._kbd ??= seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+            const t = GLib.get_monotonic_time();
+            this._kbd.notify_keyval(t, Clutter.KEY_Control_L, Clutter.KeyState.PRESSED);
+            this._kbd.notify_keyval(t, key, Clutter.KeyState.PRESSED);
+            this._kbd.notify_keyval(t, key, Clutter.KeyState.RELEASED);
+            this._kbd.notify_keyval(t, Clutter.KEY_Control_L, Clutter.KeyState.RELEASED);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     destroy() {
+        this._kbd = null;
         this._tracker?.disconnectObject(this);
         Main.overview.disconnectObject(this);
         super.destroy();
