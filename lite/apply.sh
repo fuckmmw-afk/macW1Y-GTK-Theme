@@ -67,6 +67,10 @@ gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'dash-to-dock@micxgx.gmail.com', 'blur-my-shell@aunetx', 'appindicatorsupport@rgcjonas.gmail.com', 'macw1y-lite@macw1y']"
 gsettings set org.gnome.shell disabled-extensions "[]"
 gsettings set org.gnome.shell.extensions.user-theme name 'macW1Y-Sonoma'
+# tray icons: monochrome, like macOS menu bar extras
+A=org.gnome.shell.extensions.appindicator
+gsettings set $A icon-saturation 1.0
+gsettings set $A icon-opacity 255
 
 I=org.gnome.desktop.interface
 gsettings set $I font-name 'Inter 10.5'

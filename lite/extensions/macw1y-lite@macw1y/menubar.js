@@ -515,6 +515,7 @@ export class MacMenuBar {
             this._buttons.push(net);
             this._r.reparent(qs._network, netBox);
             place(net);
+            this._step('wifi glyph', () => this._macWifiGlyph(qs._network));
         }
 
         // Spotlight
@@ -549,6 +550,37 @@ export class MacMenuBar {
             this._ccIcon?.destroy();
             this._ccIcon = null;
             qs.remove_style_class_name('macw1y-cc-button');
+        });
+    }
+
+    // GNOME's Wi-Fi status icons are thin outlines that read as "disabled" in
+    // the menu bar; swap them for filled macOS-style fan glyphs.
+    _macWifiGlyph(indicator) {
+        const map = {
+            excellent: 'wifi-3', good: 'wifi-3', ok: 'wifi-2', weak: 'wifi-1', none: 'wifi-0',
+        };
+        const fix = icon => {
+            const name = icon.gicon?.to_string?.() ?? '';
+            if (name.includes('macw1y-lite'))
+                return;
+            const m = name.match(/network-wireless-signal-(\w+)-symbolic/);
+            let glyph = m ? map[m[1]] : null;
+            if (!glyph && /network-wireless-(offline|disabled|hardware-disabled)/.test(name))
+                glyph = 'wifi-off';
+            if (!glyph && /network-wireless-(acquiring|connected|no-route)/.test(name))
+                glyph = 'wifi-0';
+            if (glyph)
+                icon.gicon = this._gicon(`${glyph}-symbolic.svg`);
+        };
+        const icons = indicator.get_children().filter(c => c instanceof St.Icon);
+        for (const icon of icons) {
+            icon.connectObject('notify::gicon', () => fix(icon), this);
+            fix(icon);
+        }
+        this._r.push(() => {
+            for (const icon of icons)
+                icon.disconnectObject(this);
+            indicator._sync?.();
         });
     }
 
