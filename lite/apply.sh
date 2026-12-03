@@ -55,8 +55,11 @@ say "Installing macw1y-lite extension and macW1Y-Sonoma theme"
 rm -rf "$EXT_DIR/macw1y-lite@macw1y"
 cp -a "$HERE/extensions/macw1y-lite@macw1y" "$EXT_DIR/"
 T="$HERE/theme/macW1Y-Sonoma/gnome-shell"
-mkdir -p "$HOME/.themes/macW1Y-Sonoma/gnome-shell"
-cat "$T/base-dark.css" "$T/sonoma.css" > "$HOME/.themes/macW1Y-Sonoma/gnome-shell/gnome-shell.css"
+# Light (default, macOS 14/15 light appearance) and dark variants; macw1y-lite
+# switches between them when the system colour scheme changes.
+mkdir -p "$HOME/.themes/macW1Y-Sonoma/gnome-shell" "$HOME/.themes/macW1Y-Sonoma-Dark/gnome-shell"
+cat "$T/base-light.css" "$T/sonoma-light.css" > "$HOME/.themes/macW1Y-Sonoma/gnome-shell/gnome-shell.css"
+cat "$T/base-dark.css" "$T/sonoma.css" > "$HOME/.themes/macW1Y-Sonoma-Dark/gnome-shell/gnome-shell.css"
 
 # ----------------------------------------------------------------- settings
 say "Applying settings"
@@ -68,7 +71,7 @@ gsettings set org.gnome.shell.extensions.user-theme name 'macW1Y-Sonoma'
 I=org.gnome.desktop.interface
 gsettings set $I font-name 'Inter 10.5'
 gsettings set $I document-font-name 'Inter 11'
-gsettings set $I color-scheme 'prefer-dark'
+gsettings set $I color-scheme 'default'
 gsettings set $I accent-color 'blue'
 gsettings set $I enable-hot-corners false
 gsettings set $I clock-show-weekday true
@@ -99,8 +102,7 @@ gsettings set $D click-action 'focus-or-previews'
 gsettings set $D scroll-action 'do-nothing'
 gsettings set $D apply-custom-theme false
 gsettings set $D custom-theme-shrink true
-gsettings set $D transparency-mode 'FIXED'
-gsettings set $D background-opacity 0.0
+gsettings set $D transparency-mode 'DEFAULT'
 gsettings set $D disable-overview-on-startup true
 gsettings set $D isolate-workspaces false
 
@@ -109,11 +111,13 @@ dconf reset -f /org/gnome/shell/extensions/blur-my-shell/
 B=org.gnome.shell.extensions.blur-my-shell
 gsettings set $B.panel blur true
 gsettings set $B.panel static-blur true
-gsettings set $B.panel override-background true
+gsettings set $B.panel override-background false
+gsettings set $B.panel pipeline-auto-mode true
 gsettings set $B.panel unblur-in-overview true
 gsettings set $B.dash-to-dock blur true
 gsettings set $B.dash-to-dock static-blur true
-gsettings set $B.dash-to-dock override-background true
+gsettings set $B.dash-to-dock override-background false
+gsettings set $B.dash-to-dock pipeline-auto-mode true
 gsettings set $B.overview blur true
 gsettings set $B.appfolder blur false
 gsettings set $B.applications blur false
