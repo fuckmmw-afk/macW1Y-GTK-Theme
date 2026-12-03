@@ -36,8 +36,12 @@ class MacW1YLogoMenu extends PanelMenu.Button {
         this.add_child(new St.Icon({gicon, style_class: 'macw1y-logo-icon'}));
 
         const sys = SystemActions.getDefault();
-        const add = (label, cb) => {
+        const add = (label, cb, accel = '') => {
             const item = new PopupMenu.PopupMenuItem(label);
+            if (accel) {
+                item.add_child(new St.Label({text: accel, style_class: 'macw1y-accel', x_expand: true,
+                    x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER}));
+            }
             item.connect('activate', cb);
             this.menu.addMenuItem(item);
             return item;
@@ -49,14 +53,57 @@ class MacW1YLogoMenu extends PanelMenu.Button {
         add('Системные настройки…', () => spawn(['gnome-control-center']));
         add('App Store…', () => spawn(['gnome-software']));
         sep();
-        add('Завершить принудительно…', () => spawn(['gnome-system-monitor']));
+        this._recent = new PopupMenu.PopupSubMenuMenuItem('Недавние объекты');
+        this.menu.addMenuItem(this._recent);
+        this.menu.connect('open-state-changed', (m, open) => {
+            if (open)
+                this._fillRecent();
+        });
+        sep();
+        add('Завершить принудительно…', () => spawn(['gnome-system-monitor']), '⌥⌘⎋');
         sep();
         add('Режим сна', () => sys.activateSuspend());
         add('Перезагрузить…', () => sys.activateRestart());
         add('Выключить…', () => sys.activatePowerOff());
         sep();
-        add('Заблокировать экран', () => sys.activateLockScreen());
-        add(`Завершить сеанс «${GLib.get_real_name() || GLib.get_user_name()}»…`, () => sys.activateLogout());
+        add('Заблокировать экран', () => sys.activateLockScreen(), '⌃⌘Q');
+        add(`Завершить сеанс «${GLib.get_real_name() || GLib.get_user_name()}»…`,
+            () => sys.activateLogout(), '⇧⌘Q');
+    }
+
+    // "Недавние объекты": the last documents from GTK's recently-used list
+    _fillRecent() {
+        const menu = this._recent.menu;
+        menu.removeAll();
+        let uris = [];
+        try {
+            const path = GLib.build_filenamev([GLib.get_user_data_dir(), 'recently-used.xbel']);
+            const [, bytes] = GLib.file_get_contents(path);
+            const xml = new TextDecoder().decode(bytes);
+            const re = /<bookmark href="([^"]+)"[^>]*modified="([^"]+)"/g;
+            const seen = new Map();
+            for (let m; (m = re.exec(xml));)
+                seen.set(m[1], m[2]);
+            uris = [...seen.entries()].filter(([u]) => u.startsWith('file://'))
+                .sort((a, b) => b[1].localeCompare(a[1])).slice(0, 10).map(([u]) => u);
+        } catch {}
+        if (!uris.length) {
+            menu.addMenuItem(new PopupMenu.PopupMenuItem('Нет недавних объектов', {reactive: false}));
+            return;
+        }
+        menu.addMenuItem(new PopupMenu.PopupMenuItem('Документы', {reactive: false}));
+        for (const uri of uris) {
+            const name = GLib.filename_display_basename(GLib.filename_from_uri(uri)[0]);
+            const it = new PopupMenu.PopupMenuItem(name);
+            it.connect('activate', () => {
+                try {
+                    Gio.AppInfo.launch_default_for_uri(uri, global.create_app_launch_context(0, -1));
+                } catch (e) {
+                    console.warn(`[macw1y-lite] open ${uri}: ${e}`);
+                }
+            });
+            menu.addMenuItem(it);
+        }
     }
 });
 
