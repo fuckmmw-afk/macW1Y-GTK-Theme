@@ -206,7 +206,7 @@ static gboolean update_terminal_title_cb(gpointer user_data) {
     }
 
     char size_buf[64];
-    snprintf(size_buf, sizeof(size_buf), "%ldx%ld", cols, rows);
+    snprintf(size_buf, sizeof(size_buf), "%ld\u00d7%ld", cols, rows);
 
     gtk_label_set_text(GTK_LABEL(data->lbl_folder), folder);
     gtk_label_set_text(GTK_LABEL(data->lbl_path), path);
@@ -348,7 +348,7 @@ static void init_terminal_css(void) {
         "   margin-right: 0;"
         "}"
         ".mac-terminal-title-box {"
-        "   margin-left: 5px;"
+        "   margin-left: 0;"
         "}"
         ".mac-terminal-folder-icon,"
         "picture.mac-terminal-folder-icon,"
@@ -358,31 +358,24 @@ static void init_terminal_css(void) {
         "   margin-right: 4px;"
         "}"
 
-        ".mac-terminal-folder-label {"
-        "   font-family: 'Default Mono', monospace;"
-        "   font-weight: 500;"
-        "   font-size: 11px;"
-        "   color: #ffffff;"
+        /* macOS 14/15 Terminal.app: centered system-font title, dark grey */
+        ".mac-terminal-folder-label,"
+        ".mac-terminal-sep,"
+        ".mac-terminal-path-label,"
+        ".mac-terminal-size-label {"
+        "   font-family: inherit;"
+        "   font-weight: 600;"
+        "   font-size: 13px;"
+        "   color: alpha(currentColor, 0.85);"
         "}"
         ".mac-terminal-sep {"
-        "   font-family: 'Default Mono', monospace;"
         "   font-weight: 400;"
-        "   font-size: 11px;"
-        "   color: rgba(255, 255, 255, 0.45);"
-        "   margin-left: 3px;"
-        "   margin-right: 3px;"
+        "   color: alpha(currentColor, 0.5);"
+        "   margin-left: 2px;"
+        "   margin-right: 2px;"
         "}"
-        ".mac-terminal-path-label {"
-        "   font-family: 'Default Mono', monospace;"
-        "   font-weight: 400;"
-        "   font-size: 11px;"
-        "   color: rgba(255, 255, 255, 0.85);"
-        "}"
-        ".mac-terminal-size-label {"
-        "   font-family: 'Default Mono', monospace;"
-        "   font-weight: 400;"
-        "   font-size: 11px;"
-        "   color: rgba(255, 255, 255, 0.85);"
+        "window.ptyxis-window:backdrop .mac-terminal-title-box {"
+        "   opacity: 0.55;"
         "}";
 
     gtk_css_provider_load_from_string(provider, css);
@@ -556,13 +549,17 @@ static void apply_mac_terminal_styling(GtkWindow *window) {
     gtk_widget_add_css_class(lbl_sep2, "mac-terminal-sep");
     gtk_box_append(GTK_BOX(box), lbl_sep2);
 
-    GtkWidget *lbl_size = gtk_label_new("120x30");
+    GtkWidget *lbl_size = gtk_label_new("120\u00d730");
     gtk_widget_add_css_class(lbl_size, "mac-terminal-size-label");
     gtk_label_set_single_line_mode(GTK_LABEL(lbl_size), TRUE);
     gtk_box_append(GTK_BOX(box), lbl_size);
 
 
-    adw_header_bar_pack_start(ADW_HEADER_BAR(header_bar), box);
+    gtk_widget_set_margin_start(box, 0);
+    adw_header_bar_set_title_widget(ADW_HEADER_BAR(header_bar), box);
+    /* the default title's container was hidden above; show the path to ours */
+    for (GtkWidget *w = gtk_widget_get_parent(box); w && w != header_bar; w = gtk_widget_get_parent(w))
+        gtk_widget_set_visible(w, TRUE);
 
 
     MacTerminalData *data = g_new0(MacTerminalData, 1);
