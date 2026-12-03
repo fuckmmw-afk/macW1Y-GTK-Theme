@@ -564,3 +564,62 @@ window.nautilus-window placessidebar row:selected image.sidebar-orange-icon,
 .nautilus-window .sidebar-pane row:selected image.sidebar-orange-icon {
   color: #007aff;
 }
+
+/* ---- Traffic lights, one definition for every libadwaita/GTK4 window ------
+ * The modpack layers set these buttons three times with PNG assets; which
+ * rule wins depends on the header bar, so some windows showed nothing and
+ * some grey blobs. Drawn here as 12 px circles inside the 16 px button box,
+ * 20 px apart like macOS; grey when the window is inactive, glyphs on hover.
+ * The :not() chains only raise specificity above the modpack rules. */
+window windowcontrols:not(.mw1):not(.mw2):not(.mw3) {
+  border-spacing: 4px;
+}
+window windowcontrols > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+window windowcontrols > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+window windowcontrols > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+  min-width: 16px;
+  min-height: 16px;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+}
+window windowcontrols > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+  background-image: radial-gradient(circle, #ff5f57 5.4px, rgba(224, 68, 62, 0.9) 5.9px, transparent 6.3px);
+}
+window windowcontrols > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+  background-image: radial-gradient(circle, #febc2e 5.4px, rgba(222, 161, 35, 0.9) 5.9px, transparent 6.3px);
+}
+window windowcontrols > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+  background-image: radial-gradient(circle, #28c840 5.4px, rgba(29, 173, 43, 0.9) 5.9px, transparent 6.3px);
+}
+window:backdrop windowcontrols:not(:hover) > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+window:backdrop windowcontrols:not(:hover) > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+window:backdrop windowcontrols:not(:hover) > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+  background-image: radial-gradient(circle, #d1d1d1 5.4px, rgba(0, 0, 0, 0.12) 5.9px, transparent 6.3px);
+}
+window windowcontrols > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image,
+window windowcontrols > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image,
+window windowcontrols > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image {
+  -gtk-icon-size: 8px;
+  opacity: 0;
+  color: rgba(0, 0, 0, 0.55);
+  background: none;
+}
+window windowcontrols:hover > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image,
+window windowcontrols:hover > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image,
+window windowcontrols:hover > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) > image {
+  opacity: 1;
+}
+@media (prefers-color-scheme: dark) {
+  window:backdrop windowcontrols:not(:hover) > button.close:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+  window:backdrop windowcontrols:not(:hover) > button.minimize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1),
+  window:backdrop windowcontrols:not(:hover) > button.maximize:not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1):not(.mw1) {
+    background-image: radial-gradient(circle, #4d4d4f 5.4px, rgba(255, 255, 255, 0.08) 5.9px, transparent 6.3px);
+  }
+}
