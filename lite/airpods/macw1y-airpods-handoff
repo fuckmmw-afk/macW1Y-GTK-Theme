@@ -15,7 +15,9 @@ active call/microphone keeps the AirPods on the laptop.
 Config: ~/.config/macw1y/airpods-handoff.conf (key=value)
   enabled=true
   idle=90            seconds of silence before releasing (0 = never release)
-  min_play=1.5       seconds a stream must play before taking over
+  min_play=0.5       seconds a stream must play before taking over
+  port=47321         LAN endpoint for the iPhone Shortcut (0 = off)
+  token=             secret for the endpoint (generated on first start)
   device=            MAC address; empty = first paired AirPods/Beats
 """
 import json
@@ -36,7 +38,8 @@ def log(*a):
 
 
 def read_conf():
-    c = {"enabled": "true", "idle": "90", "min_play": "1.5", "device": ""}
+    c = {"enabled": "true", "idle": "90", "min_play": "0.5", "device": "",
+         "port": "47321", "token": ""}
     if CONF.is_file():
         for line in CONF.read_text().splitlines():
             if "=" in line and not line.lstrip().startswith("#"):
@@ -45,9 +48,22 @@ def read_conf():
     return {
         "enabled": c["enabled"].lower() in ("1", "true", "yes", "on"),
         "idle": float(c["idle"] or 0),
-        "min_play": float(c["min_play"] or 1.5),
+        "min_play": float(c["min_play"] or 0.5),
         "device": c["device"].upper(),
+        "port": int(c["port"] or 0),
+        "token": c["token"],
     }
+
+
+def ensure_token():
+    import secrets
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    text = CONF.read_text() if CONF.is_file() else ""
+    if "token=" in text and read_conf()["token"]:
+        return
+    text = "\n".join(l for l in text.splitlines() if not l.startswith("token=")).rstrip()
+    CONF.write_text((text + "\n" if text else "") + f"token={secrets.token_urlsafe(18)}\n")
+    CONF.chmod(0o600)
 
 
 class BlueZ:
@@ -98,6 +114,7 @@ def streams():
             return []
 
     playing = False
+    ids = set()
     for s in j("sink-inputs"):
         p = s.get("properties", {})
         if s.get("corked"):
@@ -107,6 +124,7 @@ def streams():
         if role in IGNORED_ROLES or app in IGNORED_APPS:
             continue
         playing = True
+        ids.add(s.get("index"))
     mic = False
     for s in j("source-outputs"):
         p = s.get("properties", {})
@@ -116,7 +134,7 @@ def streams():
             continue
         if not str(p.get("media.name", "")).lower().startswith("peak detect"):
             mic = True
-    return playing, mic
+    return playing, mic, ids
 
 
 class Handoff:
@@ -128,6 +146,7 @@ class Handoff:
         self.was_connected = False
         self.we_released = False
         self.suppress = False   # user/iPhone took them away mid-playback: don't fight
+        self.blocked_ids = None  # after an iPhone request: ignore streams that already existed
         self.lock = threading.Lock()
 
     def tick(self):
@@ -139,7 +158,7 @@ class Handoff:
             if not path:
                 return
             connected = bool(dev.get("Connected"))
-            playing, mic = streams()
+            playing, mic, ids = streams()
             now = time.monotonic()
             active = playing or mic
 
@@ -150,6 +169,14 @@ class Handoff:
             self.we_released = False
             if not active:
                 self.suppress = False
+
+            if self.blocked_ids is not None:
+                if ids - self.blocked_ids:
+                    self.blocked_ids = None          # something new started on the laptop
+                elif not active:
+                    self.blocked_ids = None
+                else:
+                    active = False                   # old streams don't count
 
             if active:
                 self.silent_since = now
@@ -171,8 +198,69 @@ class Handoff:
                     self.silent_since = now
 
 
+    def release_for_phone(self):
+        """Called by the iPhone (Shortcuts) when it starts playing."""
+        with self.lock:
+            conf = read_conf()
+            path, dev = self.bz.find_airpods(conf["device"])
+            _, _, ids = streams()
+            self.blocked_ids = set(ids)
+            self.play_since = None
+            if path and dev.get("Connected"):
+                log(f"iPhone wants {dev.get('Alias')} -> releasing now")
+                self.we_released = True
+                self.bz.call(path, "Disconnect")
+                self.was_connected = False
+                return "released"
+            return "not-connected"
+
+
+def serve(h):
+    """Tiny LAN endpoint for the iPhone Shortcuts automation.
+    GET /release?token=...  -> laptop lets the AirPods go immediately."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import parse_qs, urlparse
+    import hmac
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _reply(self, code, body):
+            self.send_response(code)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def do_GET(self):
+            u = urlparse(self.path)
+            tok = parse_qs(u.query).get("token", [""])[0] or self.headers.get("X-Token", "")
+            if not hmac.compare_digest(tok, read_conf()["token"] or "\0"):
+                return self._reply(403, "forbidden")
+            if u.path == "/release":
+                return self._reply(200, h.release_for_phone())
+            if u.path == "/status":
+                return self._reply(200, "ok")
+            return self._reply(404, "not found")
+
+        do_POST = do_GET
+
+    port = read_conf()["port"]
+    if not port:
+        return
+    try:
+        srv = ThreadingHTTPServer(("0.0.0.0", port), H)
+    except OSError as e:
+        log("http:", e)
+        return
+    log(f"iPhone endpoint on :{port}")
+    srv.serve_forever()
+
+
 def main():
+    ensure_token()
     h = Handoff()
+    threading.Thread(target=serve, args=(h,), daemon=True).start()
     loop = GLib.MainLoop()
 
     def safe_tick():
