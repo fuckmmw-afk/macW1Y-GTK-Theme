@@ -108,14 +108,34 @@ def set_extension(uuid, on):
     write_disabled_list(lst)
 
 
+_reload_pending = False
+
+
 def reload_shell_theme():
+    """Re-read the shell theme after its CSS was rewritten.
+
+    Only the modpack themes in THEMES carry the generated block; with the
+    macW1Y Lite (Sonoma) theme active there is nothing to reload, and the old
+    flip-to-another-theme trick used to leave the shell on macW1Y-Dark-solid
+    when a slider fired twice within the 400 ms window.
+    """
+    global _reload_pending
     s = gsettings("org.gnome.shell.extensions.user-theme")
-    if not s:
+    if not s or _reload_pending:
         return
     cur = s.get_string("name")
-    alt = "macW1Y-Dark-solid" if cur != "macW1Y-Dark-solid" else "macW1Y-Dark"
-    s.set_string("name", alt)
-    GLib.timeout_add(400, lambda: (s.set_string("name", cur), False)[1])
+    if cur not in THEMES:
+        return
+    _reload_pending = True
+    s.set_string("name", THEMES[1] if cur == THEMES[0] else THEMES[0])
+
+    def back():
+        global _reload_pending
+        s.set_string("name", cur)
+        _reload_pending = False
+        return False
+
+    GLib.timeout_add(400, back)
 
 
 def build_css_block(menu_alpha, dock_alpha, panel_alpha):
