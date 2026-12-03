@@ -1,0 +1,13 @@
+[Unit]
+Description=macW1Y: watch for newly installed apps
+
+[Path]
+PathChanged=%h/.local/share/applications
+PathChanged=/usr/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+TriggerLimitIntervalSec=30
+TriggerLimitBurst=2
+
+[Install]
+WantedBy=default.target

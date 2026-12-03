@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""macW1Y — auto-round app icons into the macOS 14/15 icon grid.
+
+For every visible application, the icon from the current icon theme is
+inspected and, if it does not already follow the macOS shape, a rounded
+version is written into the user icon theme "macW1Y-Rounded"
+(Inherits the original theme, so everything else stays the same):
+
+  * square / square-cornered tiles  -> clipped to the macOS squircle
+  * free-form icons (no tile)       -> placed on a light squircle plate
+  * already-rounded macOS icons     -> left untouched
+
+All icons are normalised to Apple's grid (824/1024 body, centred), so they
+line up in the dock and Launchpad. Zero runtime cost: plain PNGs.
+
+Usage: macw1y-round-icons [--force] [--base THEME] [--no-plate] [--verbose]
+"""
+import argparse
+import configparser
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+HOME = Path.home()
+OUT_THEME = "macW1Y-Rounded"
+OUT_DIR = HOME / ".local/share/icons" / OUT_THEME
+CACHE = HOME / ".cache/macw1y/round-icons.json"
+SIZES = (64, 128, 256, 512)
+WORK = 1024                 # canvas used for processing
+BODY = 824                  # Apple icon grid: body size on a 1024 canvas
+SS = 4                      # supersampling for the mask edge
+
+DATA_DIRS = [HOME / ".local/share"] + [
+    Path(p) for p in os.environ.get(
+        "XDG_DATA_DIRS",
+        f"{HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share",
+    ).split(":") if p
+]
+ICON_ROOTS = [HOME / ".icons"] + [d / "icons" for d in DATA_DIRS]
+
+
+# --------------------------------------------------------------------- theme lookup
+def theme_dir(name):
+    for root in ICON_ROOTS:
+        d = root / name
+        if (d / "index.theme").is_file():
+            return d
+    return None
+
+
+def theme_chain(name, seen=None):
+    seen = seen if seen is not None else []
+    if name in seen or name == OUT_THEME:
+        return seen
+    d = theme_dir(name)
+    if d is None:
+        return seen
+    seen.append(name)
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        cp.read(d / "index.theme", encoding="utf-8")
+        inherits = cp.get("Icon Theme", "Inherits", fallback="")
+    except (configparser.Error, UnicodeDecodeError):
+        inherits = ""
+    for parent in [p.strip() for p in inherits.split(",") if p.strip()]:
+        theme_chain(parent, seen)
+    return seen
+
+
+def size_score(path):
+    """Prefer scalable, then the biggest raster."""
+    parts = path.parts
+    if any(p == "scalable" for p in parts) or path.suffix == ".svg":
+        return 10_000
+    for p in parts:
+        base = p.split("@")[0]
+        if "x" in base:
+            try:
+                n = int(base.split("x")[0])
+                scale = int(p.split("@")[1].rstrip("x")) if "@" in p else 1
+                return n * scale
+            except ValueError:
+                pass
+        if base.isdigit():
+            return int(base)
+    return 1
+
+
+def find_icon(name, chain):
+    if os.path.isabs(name):
+        p = Path(name)
+        return p if p.is_file() else None
+    for theme in chain + ["hicolor"]:
+        hits = []
+        for root in ICON_ROOTS:
+            d = root / theme
+            if not d.is_dir():
+                continue
+            for ext in ("svg", "png"):
+                hits += [p for p in d.glob(f"**/{name}.{ext}") if "symbolic" not in p.parts]
+        apps = [p for p in hits if any("app" in part for part in p.parts)] or hits
+        if apps:
+            return max(apps, key=size_score)
+    for d in DATA_DIRS:
+        for ext in ("svg", "png", "xpm"):
+            p = d / "pixmaps" / f"{name}.{ext}"
+            if p.is_file():
+                return p
+    return None
+
+
+# --------------------------------------------------------------------- rendering
+def render(path, size=WORK):
+    if path.suffix == ".svg":
+        import gi
+        gi.require_version("Rsvg", "2.0")
+        from gi.repository import Rsvg
+        import cairo
+        handle = Rsvg.Handle.new_from_file(str(path))
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+        ctx = cairo.Context(surf)
+        vp = Rsvg.Rectangle()
+        vp.x, vp.y, vp.width, vp.height = 0, 0, size, size
+        handle.render_document(ctx, vp)
+        surf.flush()
+        # cairo is premultiplied BGRA -> PIL "BGRa" raw mode un-premultiplies
+        return Image.frombuffer("RGBA", (size, size), bytes(surf.get_data()), "raw", "BGRa", 0, 1).copy()
+    img = Image.open(path).convert("RGBA")
+    if img.size != (size, size):
+        img = img.resize((size, size), Image.LANCZOS)
+    return img
+
+
+def squircle_mask(size, n=5.0):
+    """Apple-like continuous-corner superellipse |x|^n + |y|^n <= 1."""
+    import math
+    big = size * SS
+    r = big / 2.0
+    pts = []
+    steps = 720
+    for k in range(steps):
+        t = 2 * math.pi * k / steps
+        c, s_ = math.cos(t), math.sin(t)
+        x = r + r * math.copysign(abs(c) ** (2 / n), c)
+        y = r + r * math.copysign(abs(s_) ** (2 / n), s_)
+        pts.append((x, y))
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    return mask.resize((size, size), Image.LANCZOS)
+
+
+_MASK = {}
+
+
+def mask_for(size):
+    if size not in _MASK:
+        _MASK[size] = squircle_mask(size)
+    return _MASK[size]
+
+
+def classify(img):
+    """'tile' (square corners), 'rounded' (own rounded shape), 'keep' (tile with a badge), 'free', or None."""
+    a = img.getchannel("A")
+    bbox = a.point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not bbox:
+        return None, None
+    x0, y0, x1, y1 = bbox
+    w, h = x1 - x0, y1 - y0
+    if w < 16 or h < 16:
+        return None, None
+    crop = a.crop(bbox)
+    cw, ch = crop.size
+    i = max(1, int(min(cw, ch) * 0.03))
+    corners = [crop.getpixel((i, i)), crop.getpixel((cw - 1 - i, i)),
+               crop.getpixel((i, ch - 1 - i)), crop.getpixel((cw - 1 - i, ch - 1 - i))]
+    mids = [crop.getpixel((cw // 2, i)), crop.getpixel((cw // 2, ch - 1 - i)),
+            crop.getpixel((i, ch // 2)), crop.getpixel((cw - 1 - i, ch // 2))]
+    fill = crop.point(lambda v: 255 if v > 200 else 0).histogram()[255] / float(cw * ch)
+    squareish = 0.85 <= w / h <= 1.18
+    opaque = sum(1 for v in corners if v > 200)
+    if squareish and opaque == 4 and fill > 0.9:
+        return "tile", bbox
+    if squareish and min(mids) > 200 and fill > 0.6:
+        # 0 opaque corners: own rounded shape -> unify to squircle;
+        # 1-3: a badge sticks out of a tile (e.g. Connections) -> keep, only resize
+        return ("rounded" if opaque == 0 else "keep"), bbox
+    if fill > 0.55:
+        return "keep", bbox   # mostly-solid odd shape: don't plate, just normalise
+    return "free", bbox
+
+
+def make_rounded(img, kind, bbox, plate=True):
+    canvas = Image.new("RGBA", (WORK, WORK), (0, 0, 0, 0))
+    off = (WORK - BODY) // 2
+    m = mask_for(BODY)
+    if kind == "keep":
+        body = img.crop(bbox).resize((BODY, BODY), Image.LANCZOS)
+        canvas.alpha_composite(body, (off, off))
+    elif kind in ("tile", "rounded"):
+        body = img.crop(bbox).resize((BODY, BODY), Image.LANCZOS)
+        alpha = Image.composite(body.getchannel("A"), Image.new("L", body.size, 0), m)
+        body.putalpha(alpha)
+        canvas.alpha_composite(body, (off, off))
+    else:  # free-form: light squircle plate, glyph at ~70% of the body
+        if not plate:
+            return None
+        plate_img = Image.new("RGBA", (BODY, BODY), (255, 255, 255, 255))
+        grad = Image.linear_gradient("L").resize((BODY, BODY))
+        shade = Image.new("RGBA", (BODY, BODY), (232, 232, 236, 255))
+        plate_img = Image.composite(shade, plate_img, grad)
+        plate_img.putalpha(m)
+        canvas.alpha_composite(plate_img, (off, off))
+        glyph = img.crop(bbox)
+        gw, gh = glyph.size
+        scale = (BODY * 0.70) / max(gw, gh)
+        glyph = glyph.resize((max(1, int(gw * scale)), max(1, int(gh * scale))), Image.LANCZOS)
+        canvas.alpha_composite(glyph, ((WORK - glyph.width) // 2, (WORK - glyph.height) // 2))
+    return canvas
+
+
+# --------------------------------------------------------------------- apps
+def desktop_files():
+    seen = {}
+    for d in DATA_DIRS:
+        ad = d / "applications"
+        if not ad.is_dir():
+            continue
+        for f in sorted(ad.rglob("*.desktop")):
+            did = str(f.relative_to(ad)).replace("/", "-")
+            seen.setdefault(did, f)
+    return seen
+
+
+def read_desktop(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(path, encoding="utf-8")
+        e = cp["Desktop Entry"]
+    except (configparser.Error, KeyError, UnicodeDecodeError):
+        return None
+    if e.get("Type", "Application") != "Application":
+        return None
+    if e.get("NoDisplay", "false").lower() == "true" or e.get("Hidden", "false").lower() == "true":
+        return None
+    return e.get("Icon", "").strip() or None
+
+
+def write_index(base):
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    dirs = ",".join(f"{s}x{s}/apps" for s in SIZES)
+    sections = "\n".join(
+        f"[{s}x{s}/apps]\nSize={s}\nContext=Applications\nType=Fixed\n" for s in SIZES)
+    (OUT_DIR / "index.theme").write_text(
+        "[Icon Theme]\n"
+        f"Name={OUT_THEME}\n"
+        "Comment=macW1Y: app icons auto-rounded to the macOS 14/15 grid\n"
+        f"Inherits={base},hicolor,breeze\n"
+        f"Directories={dirs}\n\n{sections}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--base", default=None, help="icon theme to round (default: current, or macW1Y)")
+    ap.add_argument("--no-plate", action="store_true", help="leave free-form icons as they are")
+    ap.add_argument("--verbose", "-v", action="store_true")
+    args = ap.parse_args()
+
+    base = args.base
+    if not base:
+        import subprocess
+        cur = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"],
+                             capture_output=True, text=True).stdout.strip().strip("'")
+        base = cur if cur and cur != OUT_THEME else "macW1Y"
+        state = CACHE.parent / "round-icons-base"
+        if cur == OUT_THEME and state.is_file():
+            base = state.read_text().strip() or "macW1Y"
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    (CACHE.parent / "round-icons-base").write_text(base)
+
+    chain = theme_chain(base)
+    cache = {} if args.force else json.loads(CACHE.read_text()) if CACHE.is_file() else {}
+    write_index(base)
+
+    names = {}
+    for did, path in desktop_files().items():
+        icon = read_desktop(path)
+        if icon:
+            names.setdefault(icon, did)
+
+    done = skipped = 0
+    for icon in sorted(names):
+        src = find_icon(icon, chain)
+        if src is None:
+            continue
+        out_name = icon if not os.path.isabs(icon) else None
+        if out_name is None:
+            continue  # absolute-path icons are left alone (rare; app owns them)
+        key = hashlib.sha1(f"{src}:{src.stat().st_mtime_ns}:{args.no_plate}".encode()).hexdigest()
+        if cache.get(icon) == key and (OUT_DIR / "512x512/apps" / f"{out_name}.png").exists():
+            continue
+        try:
+            img = render(src)
+            kind, bbox = classify(img)
+            res = make_rounded(img, kind, bbox, plate=not args.no_plate) if kind else None
+        except Exception as e:  # never break on one odd icon
+            if args.verbose:
+                print(f"! {icon}: {e}", file=sys.stderr)
+            continue
+        for s in SIZES:
+            p = OUT_DIR / f"{s}x{s}/apps" / f"{out_name}.png"
+            if res is None:
+                p.unlink(missing_ok=True)
+                continue
+            p.parent.mkdir(parents=True, exist_ok=True)
+            res.resize((s, s), Image.LANCZOS).save(p, optimize=True)
+        cache[icon] = key
+        if res is None:
+            skipped += 1
+        else:
+            done += 1
+        if args.verbose:
+            print(f"{kind or '-':8} {icon}  <- {src}")
+
+    CACHE.write_text(json.dumps(cache, indent=0))
+    os.utime(OUT_DIR, None)  # bump mtime so GTK/Shell reload the theme
+    print(f"macW1Y round icons: {done} updated, {skipped} kept, theme {OUT_THEME} (base {base})")
+
+
+if __name__ == "__main__":
+    main()

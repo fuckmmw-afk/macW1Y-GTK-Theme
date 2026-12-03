@@ -23,4 +23,6 @@ done
 if [ -n "$BACKUP" ] && [ -f "$BACKUP/dconf-full.ini" ]; then
     dconf load / < "$BACKUP/dconf-full.ini"
 fi
+systemctl --user disable --now macw1y-round-icons.path >/dev/null 2>&1 || true
+gsettings set org.gnome.desktop.interface icon-theme "macW1Y"
 echo "Reverted to the modpack. Log out and back in."

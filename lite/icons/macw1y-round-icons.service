@@ -1,0 +1,8 @@
+[Unit]
+Description=macW1Y: round new app icons to the macOS grid
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 3
+ExecStart=%h/.local/bin/macw1y-round-icons
+Nice=10
