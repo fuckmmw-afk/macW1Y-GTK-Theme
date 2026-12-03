@@ -263,15 +263,15 @@ stage {
 }
 .quick-slider .slider {
   height: 22px;
-  -slider-height: 22px;
-  -slider-background-color: rgba(0, 0, 0, 0.09);
-  -slider-border-color: transparent;
-  -slider-active-background-color: #ffffff;
-  -slider-active-border-color: rgba(0, 0, 0, 0.08);
-  -slider-border-width: 0;
+  -barlevel-height: 22px;
+  -barlevel-background-color: rgba(0, 0, 0, 0.1);
+  -barlevel-active-background-color: #ffffff;
+  -barlevel-overdrive-color: #ffffff;
+  -barlevel-overdrive-separator-width: 0;
+  -barlevel-border-width: 0;
   -slider-handle-radius: 11px;
   -slider-handle-border-width: 1px;
-  -slider-handle-border-color: rgba(0, 0, 0, 0.12);
+  -slider-handle-border-color: rgba(0, 0, 0, 0.14);
   color: #ffffff;
 }
 .quick-slider .icon-button,
@@ -652,3 +652,51 @@ stage {
 .macw1y-nc-list .message-list-controls {
   padding: 4px 2px 0;
 }
+
+/* ---- Control Center cards (macOS 14/15) ---- */
+.macw1y-cc-top { spacing: 9px; }
+.macw1y-cc-col { spacing: 9px; }
+.macw1y-cc-smallrow { spacing: 9px; }
+.macw1y-cc-card {
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+.macw1y-cc-conn { padding: 4px 0; }
+.macw1y-cc-row,
+.macw1y-cc-row:checked,
+.macw1y-cc-row:hover,
+.macw1y-cc-row:checked:hover,
+.macw1y-cc-row:focus,
+.macw1y-cc-row .quick-toggle,
+.macw1y-cc-row .quick-toggle:checked,
+.macw1y-cc-row .quick-toggle:hover,
+.macw1y-cc-row .quick-toggle:checked:hover,
+.macw1y-cc-tile,
+.macw1y-cc-tile:checked,
+.macw1y-cc-tile:hover,
+.macw1y-cc-tile:checked:hover,
+.macw1y-cc-tile:focus {
+  background-color: transparent;
+  border-width: 0;
+  min-width: 0;
+  max-width: 100em;
+}
+.macw1y-cc-row { min-height: 50px; }
+.macw1y-cc-conn .macw1y-cc-row { min-height: 46px; }
+.macw1y-cc-row:hover .quick-toggle-menu-button { color: rgba(0, 0, 0, 0.45); }
+.macw1y-cc-row .quick-toggle-menu-button { color: transparent; }
+.macw1y-cc-small { min-height: 62px; }
+.macw1y-cc-tile { min-height: 62px; padding: 6px 2px; }
+.macw1y-cc-tile > StBoxLayout,
+.macw1y-cc-tile:ltr > StBoxLayout { padding-left: 0; spacing: 4px; }
+.macw1y-cc-tile .quick-toggle-icon { icon-size: 14px; padding: 6px; }
+.macw1y-cc-tile .quick-toggle-title {
+  font-size: 10.5px;
+  font-weight: normal;
+  text-align: center;
+}
+.macw1y-cc-tile .quick-toggle-subtitle { font-size: 0; }
+.macw1y-cc-row .quick-toggle-menu-button StIcon { color: transparent; }
+.macw1y-cc-row:hover .quick-toggle-menu-button StIcon { color: inherit; }
+.macw1y-cc-tile .quick-toggle-title { max-width: 80px; }

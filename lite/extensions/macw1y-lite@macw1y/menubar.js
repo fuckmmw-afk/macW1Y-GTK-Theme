@@ -544,7 +544,7 @@ export class MacMenuBar {
     _setupControlCenter(qs) {
         // GNOME-only rows / tiles
         this._r.forceHide(qs._system?._systemItem);
-        for (const ind of [qs._powerProfiles, qs._darkMode, qs._rfkill]) {
+        for (const ind of [qs._powerProfiles, qs._rfkill]) {
             for (const item of ind?.quickSettingsItems ?? [])
                 this._r.forceHide(item);
         }
@@ -560,6 +560,7 @@ export class MacMenuBar {
         };
         rename(qs._nightLight?.quickSettingsItems, 'Night Shift');
         rename(qs._doNotDisturb?.quickSettingsItems, 'Фокусирование');
+        rename(qs._darkMode?.quickSettingsItems, 'Тёмный режим');
         // Slider modules with headings: "Дисплей", "Звук"
         const heading = (slider, text) => {
             if (!slider)
@@ -607,6 +608,100 @@ export class MacMenuBar {
                 if (firstToggle?.get_parent() === grid)
                     grid.set_child_below_sibling(m, firstToggle);
             }
+        });
+        this._step('cc cards', () => this._buildCards(qs));
+    }
+
+    // macOS 14/15 top half of Control Center:
+    //   ┌ Wi-Fi ─────────┐ ┌ Focus ─────────┐
+    //   │ Bluetooth      │ ├ Night ┐┌ Dark ─┤
+    //   └────────────────┘ └───────┘└───────┘
+    // The toggles are moved (not copied) into cards; their menus live in the
+    // Quick Settings overlay, so they keep working.
+    _buildCards(qs) {
+        const grid = qs.menu._grid;
+        const pick = (ind, cls) => (ind?.quickSettingsItems ?? [])
+            .find(t => !cls || t.constructor.name === cls);
+        const wifi = pick(qs._network, 'NMWirelessToggle');
+        const bt = pick(qs._bluetooth);
+        const focus = pick(qs._doNotDisturb);
+        const smalls = [pick(qs._nightLight), pick(qs._darkMode)].filter(Boolean);
+        if (!wifi || !focus)
+            return;
+
+        const V = Clutter.Orientation.VERTICAL;
+        const top = new St.BoxLayout({style_class: 'macw1y-cc-top', x_expand: true});
+        const conn = new St.BoxLayout({orientation: V, x_expand: true,
+            style_class: 'macw1y-cc-card macw1y-cc-conn'});
+        const col = new St.BoxLayout({orientation: V, x_expand: true, style_class: 'macw1y-cc-col'});
+        const focusCard = new St.BoxLayout({x_expand: true, y_expand: true,
+            style_class: 'macw1y-cc-card macw1y-cc-focus'});
+        const row = new St.BoxLayout({x_expand: true, style_class: 'macw1y-cc-smallrow'});
+        top.add_child(conn);
+        top.add_child(col);
+        col.add_child(focusCard);
+        col.add_child(row);
+
+        const order = grid.get_children();
+        const moved = [];
+        const move = (actor, parent, cls) => {
+            grid.remove_child(actor);
+            parent.add_child(actor);
+            actor.add_style_class_name(cls);
+            actor.x_expand = true;
+            moved.push([actor, cls]);
+        };
+        move(wifi, conn, 'macw1y-cc-row');
+        if (bt)
+            move(bt, conn, 'macw1y-cc-row');
+        move(focus, focusCard, 'macw1y-cc-row');
+        const flipped = [];
+        for (const t of smalls) {
+            const card = new St.BoxLayout({x_expand: true, style_class: 'macw1y-cc-card macw1y-cc-small'});
+            row.add_child(card);
+            move(t, card, 'macw1y-cc-tile');
+            // icon above the label, like Stage Manager / Screen Mirroring
+            const inner = t.get_child?.();
+            if (inner instanceof St.BoxLayout) {
+                flipped.push([inner, inner.orientation]);
+                inner.orientation = V;
+                for (const c of inner.get_children()) {
+                    flipped.push([c, null, c.x_align, c.x_expand]);
+                    c.x_align = Clutter.ActorAlign.CENTER;
+                    c.x_expand = false;
+                }
+            }
+        }
+        grid.insert_child_at_index(top, 0);
+        grid.layout_manager.child_set_property(grid, top, 'column-span', 2);
+
+        this._r.push(() => {
+            for (const [a, o, xa, xe] of flipped.reverse()) {
+                if (o === null) {
+                    a.x_align = xa;
+                    a.x_expand = xe;
+                } else {
+                    a.orientation = o;
+                }
+            }
+            for (const [actor, cls] of moved) {
+                actor.remove_style_class_name(cls);
+                actor.get_parent()?.remove_child(actor);
+                grid.add_child(actor);
+                grid.layout_manager.child_set_property(grid, actor, 'column-span', 1);
+            }
+            // put everything back in its original order
+            let prev = null;
+            for (const c of order) {
+                if (c.get_parent() !== grid)
+                    continue;
+                if (prev)
+                    grid.set_child_above_sibling(c, prev);
+                else
+                    grid.set_child_below_sibling(c, null);
+                prev = c;
+            }
+            top.destroy();
         });
     }
 }
