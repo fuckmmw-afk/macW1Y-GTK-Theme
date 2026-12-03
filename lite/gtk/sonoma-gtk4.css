@@ -553,3 +553,14 @@ window.ptyxis-window:backdrop headerbar windowcontrols:not(:hover) button {
     background-image: radial-gradient(circle 6px at center, #5a5a5a 5.2px, #4a4a4a 5.5px, #4a4a4a 6px, transparent 6.4px);
   }
 }
+
+/* Finder sidebar glyphs are the accent blue in macOS 14/15 (the modpack's
+   Nautilus plugin tags them .sidebar-orange-icon for the macOS 26 look). */
+window.nautilus-window .sidebar-pane row image.sidebar-orange-icon,
+window.nautilus-window .sidebar-pane row:selected image.sidebar-orange-icon,
+window.nautilus-window placessidebar row image.sidebar-orange-icon,
+window.nautilus-window placessidebar row:selected image.sidebar-orange-icon,
+.nautilus-window .sidebar-pane row image.sidebar-orange-icon,
+.nautilus-window .sidebar-pane row:selected image.sidebar-orange-icon {
+  color: #007aff;
+}
