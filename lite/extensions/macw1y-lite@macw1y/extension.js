@@ -14,6 +14,7 @@ import {MacMenuBar} from './menubar.js';
 import {Spotlight} from './spotlight.js';
 import {MacOsd} from './osd.js';
 import {DockMenu} from './dockmenu.js';
+import {MissionControl} from './mission.js';
 
 // name -> [file, exported class, needs extension dir]
 const PARTS = [
@@ -26,8 +27,9 @@ const PARTS = [
     ['spotlight', 'spotlight.js', 'Spotlight', false],
     ['osd', 'osd.js', 'MacOsd', false],
     ['dockmenu', 'dockmenu.js', 'DockMenu', false],
+    ['mission', 'mission.js', 'MissionControl', false],
 ];
-const STATIC = {Appearance, MacPanel, MacMenuBar, Genie, Launchpad, AirPodsPopup, Spotlight, MacOsd, DockMenu};
+const STATIC = {Appearance, MacPanel, MacMenuBar, Genie, Launchpad, AirPodsPopup, Spotlight, MacOsd, DockMenu, MissionControl};
 
 export default class MacW1YLite extends Extension {
     enable() {
