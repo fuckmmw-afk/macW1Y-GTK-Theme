@@ -122,6 +122,14 @@ export class MacPanel {
         this._activities = panel.statusArea.activities;
         this._activities?.container.hide();
 
+        // Notification banners slide in at the top-right corner, like macOS.
+        this._bannerBin = Main.messageTray?._bannerBin;
+        if (this._bannerBin) {
+            this._bannerAlign = this._bannerBin.x_align;
+            this._bannerBin.x_align = Clutter.ActorAlign.END;
+            this._bannerBin.add_style_class_name('macw1y-banner-bin');
+        }
+
         this._logo = new LogoMenu(this._iconPath);
         this._app = new AppMenu();
         panel.addToStatusArea('macw1y-logo', this._logo, 0, 'left');
@@ -142,6 +150,11 @@ export class MacPanel {
     }
 
     disable() {
+        if (this._bannerBin) {
+            this._bannerBin.x_align = this._bannerAlign;
+            this._bannerBin.remove_style_class_name('macw1y-banner-bin');
+        }
+        this._bannerBin = null;
         if (this._date && this._dateParent) {
             this._date.get_parent()?.remove_child(this._date);
             this._dateParent.insert_child_at_index(this._date, Math.max(0, this._dateIndex));

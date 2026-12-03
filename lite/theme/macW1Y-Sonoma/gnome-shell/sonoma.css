@@ -762,3 +762,7 @@ StEntry.search-entry {
   background-color: #0a84ff;
   color: #ffffff;
 }
+
+/* notification banners: top-right, macOS width */
+.macw1y-banner-bin { padding: 6px 10px 0 0; }
+.macw1y-banner-bin .notification-banner { width: 344px; border-radius: 16px; }
