@@ -1,0 +1,13 @@
+[Unit]
+Description=macW1Y: AirPods hand-off between iPhone and this laptop
+After=pipewire-pulse.service wireplumber.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/macw1y-airpods-handoff
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=graphical-session.target

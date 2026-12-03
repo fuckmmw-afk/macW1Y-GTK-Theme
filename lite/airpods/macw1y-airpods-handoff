@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""macW1Y — AirPods hand-off between an iPhone and this laptop.
+
+Apple's own automatic switching needs the laptop to be in the same iCloud
+account, which Linux can't be. This daemon gives the same feel:
+
+  * laptop starts playing sound (music, video, call)  -> AirPods are pulled
+    over to the laptop (they leave the iPhone);
+  * laptop has been silent for IDLE seconds            -> AirPods are released,
+    and they go back to the iPhone on their own.
+
+Short system sounds (notifications, clicks) never trigger a switch, and an
+active call/microphone keeps the AirPods on the laptop.
+
+Config: ~/.config/macw1y/airpods-handoff.conf (key=value)
+  enabled=true
+  idle=90            seconds of silence before releasing (0 = never release)
+  min_play=1.5       seconds a stream must play before taking over
+  device=            MAC address; empty = first paired AirPods/Beats
+"""
+import json
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from gi.repository import Gio, GLib
+
+CONF = Path.home() / ".config/macw1y/airpods-handoff.conf"
+IGNORED_ROLES = {"event", "notification", "accessibility", "alert"}
+IGNORED_APPS = {"gnome-shell", "libcanberra", "speech-dispatcher", "org.gnome.Shell"}
+
+
+def log(*a):
+    print("[airpods-handoff]", *a, flush=True)
+
+
+def read_conf():
+    c = {"enabled": "true", "idle": "90", "min_play": "1.5", "device": ""}
+    if CONF.is_file():
+        for line in CONF.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                c[k.strip()] = v.strip()
+    return {
+        "enabled": c["enabled"].lower() in ("1", "true", "yes", "on"),
+        "idle": float(c["idle"] or 0),
+        "min_play": float(c["min_play"] or 1.5),
+        "device": c["device"].upper(),
+    }
+
+
+class BlueZ:
+    def __init__(self):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+
+    def _objects(self):
+        res = self.bus.call_sync("org.bluez", "/", "org.freedesktop.DBus.ObjectManager",
+                                 "GetManagedObjects", None, None,
+                                 Gio.DBusCallFlags.NONE, -1, None)
+        return res.unpack()[0]
+
+    def find_airpods(self, mac=""):
+        for path, ifaces in self._objects().items():
+            dev = ifaces.get("org.bluez.Device1")
+            if not dev or not dev.get("Paired"):
+                continue
+            addr = dev.get("Address", "").upper()
+            name = dev.get("Alias", "") or dev.get("Name", "")
+            modalias = dev.get("Modalias", "")
+            if mac:
+                if addr == mac:
+                    return path, dev
+                continue
+            if "airpods" in name.lower() or "beats" in name.lower() or \
+                    (modalias.startswith("bluetooth:v004C") and dev.get("Icon", "").startswith("audio")):
+                return path, dev
+        return None, None
+
+    def call(self, path, method):
+        try:
+            self.bus.call_sync("org.bluez", path, "org.bluez.Device1", method, None, None,
+                               Gio.DBusCallFlags.NONE, 15000, None)
+            return True
+        except GLib.Error as e:
+            log(f"{method} failed: {e.message}")
+            return False
+
+
+def streams():
+    """(playing_media, mic_in_use) from PipeWire via pactl."""
+    def j(kind):
+        try:
+            out = subprocess.run(["pactl", "-f", "json", "list", kind],
+                                 capture_output=True, text=True, timeout=5).stdout
+            return json.loads(out or "[]")
+        except (subprocess.SubprocessError, json.JSONDecodeError):
+            return []
+
+    playing = False
+    for s in j("sink-inputs"):
+        p = s.get("properties", {})
+        if s.get("corked"):
+            continue
+        role = p.get("media.role", "").lower()
+        app = p.get("application.name", "") or p.get("application.process.binary", "")
+        if role in IGNORED_ROLES or app in IGNORED_APPS:
+            continue
+        playing = True
+    mic = False
+    for s in j("source-outputs"):
+        p = s.get("properties", {})
+        if s.get("corked"):
+            continue
+        if p.get("application.process.binary", "") in ("pavucontrol", "gnome-control-center"):
+            continue
+        if not str(p.get("media.name", "")).lower().startswith("peak detect"):
+            mic = True
+    return playing, mic
+
+
+class Handoff:
+    def __init__(self):
+        self.bz = BlueZ()
+        self.play_since = None
+        self.silent_since = time.monotonic()
+        self.taken_by_us = False
+        self.was_connected = False
+        self.we_released = False
+        self.suppress = False   # user/iPhone took them away mid-playback: don't fight
+        self.lock = threading.Lock()
+
+    def tick(self):
+        with self.lock:
+            conf = read_conf()
+            if not conf["enabled"]:
+                return
+            path, dev = self.bz.find_airpods(conf["device"])
+            if not path:
+                return
+            connected = bool(dev.get("Connected"))
+            playing, mic = streams()
+            now = time.monotonic()
+            active = playing or mic
+
+            if self.was_connected and not connected and not self.we_released and active:
+                log("AirPods left while playing (iPhone or user) -> not pulling them back")
+                self.suppress = True
+            self.was_connected = connected
+            self.we_released = False
+            if not active:
+                self.suppress = False
+
+            if active:
+                self.silent_since = now
+                self.play_since = self.play_since or now
+                if not connected and not self.suppress and now - self.play_since >= conf["min_play"]:
+                    log(f"sound on laptop -> taking {dev.get('Alias')}")
+                    if self.bz.call(path, "Connect"):
+                        self.taken_by_us = True
+                        self.was_connected = True
+            else:
+                self.play_since = None
+                idle = conf["idle"]
+                if connected and idle > 0 and now - self.silent_since >= idle:
+                    log(f"laptop silent {int(idle)}s -> releasing {dev.get('Alias')} to the iPhone")
+                    self.we_released = True
+                    self.bz.call(path, "Disconnect")
+                    self.was_connected = False
+                    self.taken_by_us = False
+                    self.silent_since = now
+
+
+def main():
+    h = Handoff()
+    loop = GLib.MainLoop()
+
+    def safe_tick():
+        try:
+            h.tick()
+        except Exception as e:  # keep running whatever happens
+            log("tick error:", e)
+        return True
+
+    # react to PipeWire stream events immediately, plus a slow safety poll
+    def watch_pactl():
+        while True:
+            try:
+                p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
+                for line in p.stdout:
+                    if "sink-input" in line or "source-output" in line:
+                        GLib.timeout_add(int(read_conf()["min_play"] * 1000) + 100,
+                                         lambda: (safe_tick(), False)[1])
+            except Exception as e:
+                log("pactl subscribe:", e)
+            time.sleep(3)
+
+    threading.Thread(target=watch_pactl, daemon=True).start()
+    GLib.timeout_add_seconds(5, safe_tick)
+    log("running")
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

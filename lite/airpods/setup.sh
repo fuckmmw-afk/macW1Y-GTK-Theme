@@ -10,3 +10,11 @@ sudo install -m644 "$HERE/main.conf.fc45" /etc/bluetooth/main.conf
 sudo systemctl restart bluetooth
 systemctl --user restart wireplumber
 echo "AirPods: Bluetooth and audio configured."
+
+# Hand-off daemon (iPhone <-> laptop switching)
+install -Dm755 "$HERE/macw1y-airpods-handoff" "$HOME/.local/bin/macw1y-airpods-handoff"
+install -Dm644 "$HERE/macw1y-airpods-handoff.service" "$HOME/.config/systemd/user/macw1y-airpods-handoff.service"
+mkdir -p "$HOME/.config/macw1y"
+[ -f "$HOME/.config/macw1y/airpods-handoff.conf" ] || printf 'enabled=true\nidle=90\nmin_play=1.5\ndevice=\n' > "$HOME/.config/macw1y/airpods-handoff.conf"
+systemctl --user daemon-reload
+systemctl --user enable --now macw1y-airpods-handoff.service
