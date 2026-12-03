@@ -533,6 +533,16 @@ export class MacMenuBar {
         this._buttons.push(spot);
         place(spot);
 
+        // Input source flag sits left of the system icons in macOS
+        const kb = Main.panel.statusArea.keyboard?.container;
+        if (kb?.get_parent() === right) {
+            right.set_child_below_sibling(kb, battery.container);
+            this._r.push(() => {
+                if (kb.get_parent() === right)
+                    right.set_child_below_sibling(kb, qs.container);
+            });
+        }
+
         // Control Center: hide every GNOME status icon in the pill (also ones
         // added later), show only the CC glyph. PanelMenu.Button lays out a
         // single child, so the glyph goes inside the indicators box.

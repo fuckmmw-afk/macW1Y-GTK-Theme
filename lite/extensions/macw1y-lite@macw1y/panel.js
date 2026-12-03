@@ -290,6 +290,12 @@ export class MacPanel {
             this._bannerAlign = this._bannerBin.x_align;
             this._bannerBin.x_align = Clutter.ActorAlign.END;
             this._bannerBin.add_style_class_name('macw1y-banner-bin');
+            // Panel._updatePanel re-centres banners on every session mode
+            // change (lock/unlock): keep them in the corner
+            this._alignId = this._bannerBin.connect('notify::x-align', bin => {
+                if (bin.x_align !== Clutter.ActorAlign.END)
+                    bin.x_align = Clutter.ActorAlign.END;
+            });
             // Notification Center entries get the same layout as banners
             const proto = MessageList.NotificationMessage?.prototype;
             if (proto?._init) {
@@ -352,6 +358,9 @@ export class MacPanel {
             this._restoreTray?.();
             this._restoreMessage?.();
             this._restoreTray = this._restoreMessage = null;
+            if (this._alignId)
+                this._bannerBin.disconnect(this._alignId);
+            this._alignId = 0;
             this._bannerBin.x_align = this._bannerAlign;
             this._bannerBin.remove_style_class_name('macw1y-banner-bin');
         }
