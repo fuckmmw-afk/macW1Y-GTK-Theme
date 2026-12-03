@@ -414,6 +414,31 @@ export class MacMenuBar {
             list.remove_style_class_name('macw1y-nc-list');
             list.visible = true;
         });
+        this._step('calendar widget', () => this._calendarWidget(dm._calendar));
+    }
+
+    // macOS calendar widget header: "ДЕКАБРЬ" in red, top-left.
+    _calendarWidget(cal) {
+        const label = cal?.get_first_child()?.get_children()
+            .find(c => c.has_style_class_name?.('calendar-month-label'));
+        if (!label)
+            return;
+        const saved = [label.x_expand, label.x_align, label.style];
+        label.x_expand = true;
+        label.x_align = Clutter.ActorAlign.START;
+        label.style = 'color: #ff3b30; font-weight: 700;';
+        const upper = () => {
+            const up = label.text.toLocaleUpperCase();
+            if (label.text !== up)
+                label.text = up;
+        };
+        label.connectObject('notify::text', upper, this);
+        upper();
+        this._r.push(() => {
+            label.disconnectObject(this);
+            [label.x_expand, label.x_align, label.style] = saved;
+            label.text = label.text.charAt(0) + label.text.slice(1).toLocaleLowerCase();
+        });
     }
 
     // ------------------------------------------------ input source as a flag

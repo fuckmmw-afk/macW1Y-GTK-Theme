@@ -574,3 +574,67 @@ StEntry.search-entry {
 .macw1y-cc-row .quick-toggle-menu-button StIcon { color: transparent; }
 .macw1y-cc-row:hover .quick-toggle-menu-button StIcon { color: inherit; }
 .macw1y-cc-tile .quick-toggle-title { max-width: 80px; }
+
+/* ---- Notification Center: widgets float on the desktop, no panel ---- */
+.datemenu-popover,
+.datemenu-popover:hover {
+  background-color: transparent;
+  border-width: 0;
+  box-shadow: none;
+  padding: 2px 4px 0 0;
+}
+.datemenu-popover .datemenu-today-button,
+.datemenu-popover .calendar,
+.datemenu-popover .events-button,
+.datemenu-popover .world-clocks-button,
+.datemenu-popover .weather-button {
+  border-radius: 20px;
+  background-color: rgba(40, 40, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.datemenu-popover .calendar .calendar-day,
+.datemenu-popover .calendar .calendar-day-heading,
+.datemenu-popover .calendar .calendar-month-header,
+.datemenu-popover .calendar .calendar-month-label,
+.datemenu-popover .calendar .calendar-week-number {
+  background-color: transparent;
+  box-shadow: none;
+  border-width: 0;
+}
+.datemenu-popover .calendar .calendar-day:hover {
+  background-color: rgba(127, 127, 127, 0.14);
+}
+.datemenu-popover .calendar .calendar-day.calendar-today,
+.datemenu-popover .calendar .calendar-day.calendar-today:hover,
+.datemenu-popover .calendar .calendar-day.calendar-today:selected {
+  background-color: #ff3b30;
+  color: #ffffff;
+}
+/* macOS calendar widget: red month name top-left, no pager arrows */
+.datemenu-popover .calendar .calendar-month-label {
+  color: #ff3b30;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+}
+.datemenu-popover .calendar .calendar-month-header .pager-button {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+}
+.datemenu-popover .calendar .calendar-day { min-width: 24px; min-height: 24px; font-size: 11px; }
+.datemenu-popover .calendar .calendar-month-header .calendar-month-label,
+.datemenu-popover .calendar .calendar-month-header .calendar-month-label:insensitive,
+.datemenu-popover .calendar .calendar-month-header .calendar-month-label:hover {
+  color: #ff3b30;
+  background-color: transparent;
+  box-shadow: none;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 2px 6px;
+}
