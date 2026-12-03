@@ -5,6 +5,7 @@ import {DevApi} from './dev.js';
 import {Genie} from './genie.js';
 import {Launchpad} from './launchpad.js';
 import {Appearance} from './theme.js';
+import {AirPodsPopup} from './airpods.js';
 import {MacPanel} from './panel.js';
 
 export default class MacW1YLite extends Extension {
@@ -14,7 +15,8 @@ export default class MacW1YLite extends Extension {
         this._launchpad = new Launchpad();
         this._dev = new DevApi();
         this._appearance = new Appearance();
-        this._parts = [this._appearance, this._panel, this._genie, this._launchpad, this._dev];
+        this._airpods = new AirPodsPopup();
+        this._parts = [this._appearance, this._panel, this._genie, this._launchpad, this._airpods, this._dev];
         for (const part of this._parts) {
             try {
                 part.enable();
@@ -32,6 +34,6 @@ export default class MacW1YLite extends Extension {
                 console.error(`[macw1y-lite] disable failed: ${e}`);
             }
         }
-        this._parts = this._genie = this._panel = this._launchpad = this._dev = this._appearance = null;
+        this._parts = this._genie = this._panel = this._launchpad = this._dev = this._appearance = this._airpods = null;
     }
 }

@@ -128,5 +128,6 @@ gsettings set $B.coverflow-alt-tab blur false
 
 "$HERE/gtk/apply-gtk.sh"
 "$HERE/icons/install-icons.sh"
+"$HERE/airpods/setup.sh"
 touch "$STATE_DIR/lite-enabled"
 say "Done. Log out and back in to start the lean desktop."

@@ -30,6 +30,7 @@ OUT_THEME = "macW1Y-Rounded"
 OUT_DIR = HOME / ".local/share/icons" / OUT_THEME
 CACHE = HOME / ".cache/macw1y/round-icons.json"
 SIZES = (64, 128, 256, 512)
+INDEX_SIZES = (16, 20, 24, 32, 48) + SIZES   # small dirs hold Settings sidebar icons
 WORK = 1024                 # canvas used for processing
 BODY = 824                  # Apple icon grid: body size on a 1024 canvas
 SS = 4                      # supersampling for the mask edge
@@ -252,9 +253,9 @@ def read_desktop(path):
 
 def write_index(base):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    dirs = ",".join(f"{s}x{s}/apps" for s in SIZES)
+    dirs = ",".join(f"{s}x{s}/apps" for s in INDEX_SIZES)
     sections = "\n".join(
-        f"[{s}x{s}/apps]\nSize={s}\nContext=Applications\nType=Fixed\n" for s in SIZES)
+        f"[{s}x{s}/apps]\nSize={s}\nContext=Applications\nType=Fixed\n" for s in INDEX_SIZES)
     (OUT_DIR / "index.theme").write_text(
         "[Icon Theme]\n"
         f"Name={OUT_THEME}\n"

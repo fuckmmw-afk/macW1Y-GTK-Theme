@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""macW1Y — macOS System Settings sidebar icons for GNOME Settings.
+
+Renders each org.gnome.Settings-*-symbolic glyph in white on a coloured
+macOS squircle and writes it as a (non-symbolic) PNG under the same name
+into the macW1Y-Rounded icon theme, so only the Settings sidebar changes.
+Wi-Fi gets its own name through a user override of gnome-wifi-panel.desktop.
+"""
+import math
+from pathlib import Path
+
+import cairo
+import gi
+gi.require_version("Rsvg", "2.0")
+from gi.repository import Rsvg
+from PIL import Image, ImageDraw
+
+HOME = Path.home()
+OUT = HOME / ".local/share/icons/macW1Y-Rounded"
+SRC_DIRS = [Path("/usr/share/icons/hicolor/scalable/apps"),
+            Path("/usr/share/icons/hicolor/symbolic/apps"),
+            Path("/usr/share/icons/Adwaita/symbolic/status"),
+            Path("/usr/share/icons/Adwaita/symbolic/devices")]
+SIZES = (16, 20, 24, 32, 48, 64)
+
+BLUE, LBLUE, CYAN = "#0a84ff", "#3a9bfc", "#32ade6"
+GREEN, RED, PINK, ORANGE = "#34c759", "#ff3b30", "#ff2d55", "#ff9500"
+PURPLE, INDIGO, GREY, DARK = "#af52de", "#5e5ce6", "#8e8e93", "#3a3a3c"
+
+COLORS = {
+    "wifi": BLUE, "network": BLUE, "mobile-network": GREEN, "bluetooth": BLUE,
+    "display": LBLUE, "sound": PINK, "power": GREEN, "multitasking": DARK,
+    "appearance": CYAN, "applications": GREY, "notifications": RED,
+    "search": GREY, "online-accounts": LBLUE, "sharing": GREY,
+    "wellbeing": INDIGO, "mouse": GREY, "keyboard": GREY, "color": PURPLE,
+    "printers": GREY, "wacom": GREY, "accessibility": BLUE, "privacy": BLUE,
+    "system": GREY, "about": GREY, "users": GREY, "time": GREY, "region": GREY,
+    "screen-lock": DARK, "screen-time": INDIGO, "remote-desktop": GREY,
+    "desktop-sharing": GREY, "secure-shell": GREY, "device-security": GREY,
+    "camera-access": GREY, "microphone-access": ORANGE, "location-access": BLUE,
+    "thunderbolt-access": GREY, "device-diagnostics": GREY, "network-proxy": BLUE,
+    "accessibility-seeing": BLUE, "accessibility-hearing": BLUE,
+    "accessibility-typing": BLUE, "accessibility-pointing": BLUE,
+    "accessibility-zoom": BLUE,
+}
+SRC_OVERRIDE = {"wifi": "network-wireless-symbolic"}
+
+
+def hex2rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def squircle(size, n=5.0):
+    big = size * 4
+    r = big / 2
+    pts = []
+    for k in range(720):
+        t = 2 * math.pi * k / 720
+        c, s = math.cos(t), math.sin(t)
+        pts.append((r + r * math.copysign(abs(c) ** (2 / n), c),
+                    r + r * math.copysign(abs(s) ** (2 / n), s)))
+    m = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def render_svg(path, size):
+    h = Rsvg.Handle.new_from_file(str(path))
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    vp = Rsvg.Rectangle()
+    vp.x, vp.y, vp.width, vp.height = 0, 0, size, size
+    h.render_document(cairo.Context(surf), vp)
+    surf.flush()
+    return Image.frombuffer("RGBA", (size, size), bytes(surf.get_data()), "raw", "BGRa", 0, 1).copy()
+
+
+def find_src(name):
+    for d in SRC_DIRS:
+        p = d / f"{name}.svg"
+        if p.is_file():
+            return p
+    return None
+
+
+def make(color, glyph_path, size=256):
+    top = hex2rgb(color)
+    bottom = tuple(max(0, int(c * 0.86)) for c in top)
+    grad = Image.linear_gradient("L").resize((size, size))
+    body = Image.composite(Image.new("RGBA", (size, size), bottom + (255,)),
+                           Image.new("RGBA", (size, size), top + (255,)), grad)
+    body.putalpha(squircle(size))
+    g = int(size * 0.62)
+    glyph = render_svg(glyph_path, g)
+    white = Image.new("RGBA", (g, g), (255, 255, 255, 0))
+    white.putalpha(glyph.getchannel("A"))
+    body.alpha_composite(white, ((size - g) // 2, (size - g) // 2))
+    return body
+
+
+def main():
+    made = 0
+    for key, color in COLORS.items():
+        src_name = SRC_OVERRIDE.get(key, f"org.gnome.Settings-{key}-symbolic")
+        src = find_src(src_name)
+        if not src:
+            continue
+        img = make(color, src)
+        out_name = f"org.gnome.Settings-{key}-symbolic"
+        for s in SIZES:
+            d = OUT / f"{s}x{s}/apps"
+            d.mkdir(parents=True, exist_ok=True)
+            img.resize((s, s), Image.LANCZOS).save(d / f"{out_name}.png")
+        made += 1
+    # Wi-Fi panel uses a global icon name: give it a Settings-only one.
+    sysf = Path("/usr/share/applications/gnome-wifi-panel.desktop")
+    if sysf.is_file():
+        user = HOME / ".local/share/applications/gnome-wifi-panel.desktop"
+        lines = [("Icon=org.gnome.Settings-wifi-symbolic" if l.startswith("Icon=") else l)
+                 for l in sysf.read_text().splitlines()]
+        user.write_text("\n".join(lines) + "\n")
+    # make sure the theme lists the extra sizes
+    idx = OUT / "index.theme"
+    if idx.is_file():
+        txt = idx.read_text()
+        for s in SIZES:
+            sec = f"[{s}x{s}/apps]"
+            if sec not in txt:
+                txt += f"\n{sec}\nSize={s}\nContext=Applications\nType=Fixed\n"
+                txt = txt.replace("Directories=", f"Directories={s}x{s}/apps,", 1)
+        idx.write_text(txt)
+    print(f"macW1Y settings icons: {made}")
+
+
+if __name__ == "__main__":
+    main()

@@ -397,3 +397,50 @@ tooltip,
 tooltip.background {
   border-radius: 5px;
 }
+
+/* ---------------- System Settings (GNOME Settings) sidebar ----------------
+   Coloured squircle icons come from the macW1Y-Rounded icon theme. */
+.navigation-sidebar > row image,
+.navigation-sidebar row > box > image {
+  -gtk-icon-size: 20px;
+  min-width: 20px;
+  min-height: 20px;
+}
+.navigation-sidebar > row > box {
+  border-spacing: 8px;
+}
+.navigation-sidebar > row {
+  min-height: 28px;
+}
+.navigation-sidebar > row:selected {
+  background-color: #007aff;
+  color: #ffffff;
+}
+.navigation-sidebar > row:selected image {
+  color: #ffffff;
+}
+/* Files keeps the macOS Finder grey selection */
+placessidebar row:selected,
+.nautilus-window .navigation-sidebar > row:selected {
+  background-color: alpha(currentColor, 0.1);
+  color: inherit;
+}
+placessidebar row:selected image,
+.nautilus-window .navigation-sidebar > row:selected image {
+  color: #007aff;
+}
+/* content: macOS grouped rows */
+preferencespage > scrolledwindow > viewport > clamp > box > preferencesgroup > box > box > list.boxed-list,
+list.boxed-list {
+  background-color: alpha(currentColor, 0.03);
+  border: 1px solid alpha(currentColor, 0.08);
+  box-shadow: none;
+}
+list.boxed-list > row {
+  background-color: transparent;
+}
+preferencesgroup > box > box > label.heading,
+preferencesgroup .heading {
+  font-size: 13px;
+  font-weight: 700;
+}
