@@ -168,3 +168,10 @@ sudo grub2-editenv - set menu_auto_hide=1 || true
 gsettings set org.gnome.Settings window-state "(900, 680, false)" 2>/dev/null || true
 # Tray icons get the theme's menu-bar spacing (compact mode forces 10px padding).
 gsettings set org.gnome.shell.extensions.appindicator compact-mode-enabled false 2>/dev/null || true
+# Qt apps (Happ, Media Writer, ...) under XWayland: the system frame with the
+# theme's traffic lights replaces Qt's own "× – □" buttons. Effective at login.
+mkdir -p "$HOME/.config/environment.d"
+cat > "$HOME/.config/environment.d/90-macw1y-frames.conf" <<'CONF'
+# macW1Y Lite: Qt apps run under XWayland so they get the macOS traffic lights.
+QT_QPA_PLATFORM=xcb;wayland
+CONF

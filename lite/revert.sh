@@ -27,3 +27,4 @@ systemctl --user disable --now macw1y-round-icons.path >/dev/null 2>&1 || true
 systemctl --user disable --now macw1y-airpods-handoff.service >/dev/null 2>&1 || true
 gsettings set org.gnome.desktop.interface icon-theme "macW1Y"
 echo "Reverted to the modpack. Log out and back in."
+rm -f "$HOME/.config/environment.d/90-macw1y-frames.conf"
