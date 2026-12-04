@@ -836,3 +836,28 @@ StEntry.search-entry {
 #panel .clock-display {
   -natural-hpadding: 9px;
 }
+
+/* Control Center sliders: icon inside the left end of the track (macOS) */
+.quick-slider StIcon.macw1y-slider-icon {
+  icon-size: 13px;
+  margin-left: 5px;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Wi-Fi menu (macOS 14/15) */
+.macw1y-wifi-menu { min-width: 280px; }
+.macw1y-menu-section {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(127, 127, 127, 0.9);
+}
+.macw1y-wifi-item { spacing: 9px; }
+.macw1y-wifi-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background-color: rgba(127, 127, 127, 0.22);
+}
+.macw1y-wifi-circle.active { background-color: #007aff; color: #ffffff; }
+.macw1y-wifi-glyph { icon-size: 15px; }
+.macw1y-wifi-lock { icon-size: 13px; color: rgba(127, 127, 127, 0.9); }

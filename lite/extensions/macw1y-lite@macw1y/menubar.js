@@ -17,6 +17,8 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
+import NM from 'gi://NM';
+import Polkit from 'gi://Polkit';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -125,6 +127,190 @@ class MacW1YBatteryButton extends PanelMenu.Button {
                 this._state.label.text = `Источник питания: ${charging ? 'адаптер питания' : 'аккумулятор'}`;
             }
         });
+    }
+});
+
+// ------------------------------------------------------------------ Wi-Fi menu
+// macOS 14/15 Wi-Fi menu: "Wi-Fi" with a switch, the known network(s) in
+// range, "Другие сети" folded, "Настройки Wi-Fi…". Talks to NetworkManager
+// through the shell's own NM.Client.
+const AP_PRIVACY = NM['80211ApFlags'].PRIVACY;
+const KEY_8021X = NM['80211ApSecurityFlags'].KEY_MGMT_802_1X;
+
+function ssidOf(ap) {
+    const b = ap.get_ssid();
+    return b ? NM.utils_ssid_to_utf8(b.get_data()) : null;
+}
+
+const WifiButton = GObject.registerClass(
+class MacW1YWifiButton extends PanelMenu.Button {
+    _init(client, gicon) {
+        super._init(0.0, 'Wi-Fi', false);
+        this.add_style_class_name('macw1y-icon-button');
+        this._client = client;
+        this._gicon = gicon;
+        this.menu.actor.add_style_class_name('macw1y-wifi-menu');
+
+        this._switch = new PopupMenu.PopupSwitchMenuItem('Wi‑Fi', client.wireless_enabled);
+        this._switch.label.add_style_class_name('macw1y-menu-header');
+        this._switch.connect('toggled', (item, on) => {
+            client.dbus_set_property(NM.DBUS_PATH, NM.DBUS_INTERFACE, 'WirelessEnabled',
+                new GLib.Variant('b', on), 2000, null, null);
+        });
+        this.menu.addMenuItem(this._switch);
+
+        this._knownSep = new PopupMenu.PopupSeparatorMenuItem();
+        this.menu.addMenuItem(this._knownSep);
+        this._knownTitle = new PopupMenu.PopupMenuItem('Известная сеть', {reactive: false});
+        this._knownTitle.add_style_class_name('macw1y-menu-section');
+        this.menu.addMenuItem(this._knownTitle);
+        this._known = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._known);
+
+        this._otherSep = new PopupMenu.PopupSeparatorMenuItem();
+        this.menu.addMenuItem(this._otherSep);
+        this._other = new PopupMenu.PopupSubMenuMenuItem('Другие сети');
+        this.menu.addMenuItem(this._other);
+
+        sep(this.menu);
+        addItem(this.menu, 'Настройки Wi‑Fi…', '', () => spawn(['gnome-control-center', 'wifi']));
+
+        client.connectObject('notify::wireless-enabled', () => this._sync(), this);
+        this.menu.connect('open-state-changed', (m, open) => {
+            if (open) {
+                this._sync();
+                this._scan();
+            }
+        });
+        this._sync();
+    }
+
+    _device() {
+        return this._client.get_devices().find(d => d instanceof NM.DeviceWifi) ?? null;
+    }
+
+    _scan() {
+        const dev = this._device();
+        if (!dev || !this._client.wireless_enabled)
+            return;
+        try {
+            dev.request_scan_async(null, () => {});
+        } catch (e) {}
+        if (this._dev !== dev) {
+            this._dev?.disconnectObject(this);
+            this._dev = dev;
+            dev.connectObject('access-point-added', () => this._queueSync(),
+                'access-point-removed', () => this._queueSync(),
+                'notify::active-access-point', () => this._queueSync(), this);
+        }
+    }
+
+    _queueSync() {
+        if (this._syncId || !this.menu.isOpen)
+            return;
+        this._syncId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+            this._syncId = 0;
+            this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _sync() {
+        const on = this._client.wireless_enabled;
+        this._switch.setToggleState(on);
+        this._known.removeAll();
+        this._other.menu.removeAll();
+        const dev = this._device();
+        const show = on && !!dev;
+        for (const a of [this._knownSep, this._knownTitle, this._otherSep, this._other])
+            a.visible = show;
+        if (!show)
+            return;
+
+        // NM's filter_connections() over-releases the connections under GJS
+        // and corrupts the shell's own network state: test each one instead.
+        const conns = this._client.get_connections().filter(c => dev.connection_valid(c));
+        const active = dev.get_active_access_point();
+        const activeSsid = active ? ssidOf(active) : null;
+        const nets = new Map();
+        for (const ap of dev.get_access_points()) {
+            const ssid = ssidOf(ap);
+            if (!ssid)
+                continue;
+            const n = nets.get(ssid) ?? {ssid, aps: [], strength: 0, secure: false, enterprise: false};
+            n.aps.push(ap);
+            n.strength = Math.max(n.strength, ap.get_strength());
+            n.secure ||= !!(ap.get_flags() & AP_PRIVACY) || ap.get_wpa_flags() !== 0 || ap.get_rsn_flags() !== 0;
+            n.enterprise ||= !!((ap.get_wpa_flags() | ap.get_rsn_flags()) & KEY_8021X);
+            nets.set(ssid, n);
+        }
+        const list = [...nets.values()].map(n => ({
+            ...n,
+            conns: conns.filter(c => n.aps.some(ap => ap.connection_valid(c))),
+            connected: n.ssid === activeSsid,
+        })).sort((a, b) => (b.connected - a.connected) || (b.strength - a.strength));
+
+        const known = list.filter(n => n.connected || n.conns.length);
+        const other = list.filter(n => !n.connected && !n.conns.length);
+        this._knownTitle.label.text = known.length > 1 ? 'Известные сети' : 'Известная сеть';
+        this._knownTitle.visible = this._knownSep.visible = known.length > 0;
+        for (const n of known)
+            this._known.addMenuItem(this._row(n, dev));
+        this._other.visible = other.length > 0;
+        for (const n of other)
+            this._other.menu.addMenuItem(this._row(n, dev));
+    }
+
+    _row(n, dev) {
+        const item = new PopupMenu.PopupBaseMenuItem({style_class: 'macw1y-wifi-item'});
+        const circle = new St.Bin({style_class: 'macw1y-wifi-circle', y_align: Clutter.ActorAlign.CENTER});
+        if (n.connected)
+            circle.add_style_class_name('active');
+        const lvl = n.strength >= 55 ? 3 : n.strength >= 30 ? 2 : 1;
+        circle.set_child(new St.Icon({gicon: this._gicon(`wifi-${lvl}-symbolic.svg`),
+            style_class: 'macw1y-wifi-glyph'}));
+        item.add_child(circle);
+        item.add_child(new St.Label({text: n.ssid, x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
+        if (n.secure) {
+            item.add_child(new St.Icon({icon_name: 'system-lock-screen-symbolic',
+                style_class: 'macw1y-wifi-lock', y_align: Clutter.ActorAlign.CENTER}));
+        }
+        item.connect('activate', () => this._connect(n, dev));
+        return item;
+    }
+
+    _connect(n, dev) {
+        if (n.connected)
+            return;
+        const [ap] = n.aps;
+        if (n.conns.length) {
+            this._client.activate_connection_async(n.conns[0], dev, null, null, null);
+        } else if (n.enterprise) {
+            spawn(['gnome-control-center', 'wifi', 'connect-8021x-wifi',
+                NM.Object.prototype.get_path.call(dev), ap.get_path()]);
+        } else {
+            // Same as GNOME: the shell's network agent then asks for the password.
+            const conn = new NM.SimpleConnection();
+            let shared = false;
+            try {
+                shared = Polkit.Permission.new_sync(
+                    'org.freedesktop.NetworkManager.settings.modify.system', null, null).get_allowed();
+            } catch (e) {}
+            if (!shared) {
+                const setting = new NM.SettingConnection();
+                setting.add_permission('user', GLib.get_user_name(), null);
+                conn.add_setting(setting);
+            }
+            this._client.add_and_activate_connection_async(conn, dev, ap.get_path(), null, null);
+        }
+    }
+
+    _onDestroy() {
+        if (this._syncId)
+            GLib.source_remove(this._syncId);
+        this._client.disconnectObject(this);
+        this._dev?.disconnectObject(this);
+        super._onDestroy();
     }
 });
 
@@ -508,7 +694,9 @@ export class MacMenuBar {
 
         // Wi-Fi / network
         if (qs._network) {
-            const net = new IconButton('Wi-Fi', null, () => this._openNetwork(qs));
+            const net = qs._network._client
+                ? new WifiButton(qs._network._client, n => this._gicon(n))
+                : new IconButton('Wi-Fi', null, () => this._openNetwork(qs));
             net.remove_all_children();
             const netBox = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
             net.add_child(netBox);
@@ -642,6 +830,32 @@ export class MacMenuBar {
         });
     }
 
+    // macOS draws the sun / speaker inside the left end of the slider track.
+    _iconInTrack(item) {
+        const slider = item?.slider;
+        const bin = slider?.get_parent();
+        if (!slider || !bin || !item._iconButton)
+            return;
+        const overlay = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER});
+        const icon = new St.Icon({style_class: 'macw1y-slider-icon', reactive: false, x_expand: true,
+            x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
+        const flags = GObject.BindingFlags.SYNC_CREATE;
+        const b1 = item.bind_property('gicon', icon, 'gicon', flags);
+        bin.set_child(null);
+        overlay.add_child(slider);
+        overlay.add_child(icon);
+        bin.set_child(overlay);
+        this._r.forceHide(item._iconButton);
+        this._r.push(() => {
+            b1.unbind();
+            bin.set_child(null);
+            overlay.remove_child(slider);
+            bin.set_child(slider);
+            overlay.destroy();
+        });
+    }
+
     _openNetwork(qs) {
         const toggles = qs._network?.quickSettingsItems ?? [];
         const wifi = toggles.find(t => t.constructor?.name === 'NMWirelessToggle' && t.visible) ??
@@ -715,6 +929,10 @@ export class MacMenuBar {
         };
         heading(qs._brightness?.quickSettingsItems?.[0], 'Дисплей');
         heading(qs._volumeOutput?.quickSettingsItems?.[0], 'Звук');
+        this._step('slider icons', () => {
+            this._iconInTrack(qs._brightness?.quickSettingsItems?.[0]);
+            this._iconInTrack(qs._volumeOutput?.quickSettingsItems?.[0]);
+        });
 
         // macOS order: connectivity/Focus tiles on top, then Display, Sound.
         const grid = qs.menu._grid;
