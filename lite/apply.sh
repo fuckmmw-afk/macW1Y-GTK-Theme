@@ -153,3 +153,12 @@ gsettings set $B.coverflow-alt-tab blur false
 "$HERE/airpods/setup.sh"
 touch "$STATE_DIR/lite-enabled"
 say "Done. Log out and back in to start the lean desktop."
+
+# Telegram (Flatpak) draws Linux-style window buttons on Wayland; under XWayland
+# with "Use system window frame" it gets the theme's traffic lights.
+if flatpak info org.telegram.desktop >/dev/null 2>&1; then
+    flatpak override --user --env=QT_QPA_PLATFORM=xcb --socket=x11 org.telegram.desktop
+fi
+# No boot menu, like a Mac (Fedora's auto-hide: shown again after a failed boot,
+# or hold Shift/Esc at power-on).
+sudo grub2-editenv - set menu_auto_hide=1 || true
