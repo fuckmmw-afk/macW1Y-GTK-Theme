@@ -38,7 +38,9 @@ for u in mac-app-manager.service mac-monitor-persist.service mac-screenshot-daem
 done
 # Autostart watchdog that force-enables the modpack extensions at every login.
 if [ -f /etc/xdg/autostart/mac-ensure-extensions.desktop ]; then
-    { cat /etc/xdg/autostart/mac-ensure-extensions.desktop; echo "Hidden=true"; } \
+    # Drop the original Hidden/enabled keys: a duplicate key leaves it running.
+    { grep -vE '^(Hidden|X-GNOME-Autostart-enabled)=' /etc/xdg/autostart/mac-ensure-extensions.desktop
+      echo "Hidden=true"; echo "X-GNOME-Autostart-enabled=false"; } \
         > "$HOME/.config/autostart/mac-ensure-extensions.desktop"
 fi
 
@@ -162,3 +164,5 @@ fi
 # No boot menu, like a Mac (Fedora's auto-hide: shown again after a failed boot,
 # or hold Shift/Esc at power-on).
 sudo grub2-editenv - set menu_auto_hide=1 || true
+# System Settings opens as a window of fixed size like on a Mac, not maximized.
+gsettings set org.gnome.Settings window-state "(900, 680, false)" 2>/dev/null || true
