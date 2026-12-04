@@ -166,3 +166,5 @@ fi
 sudo grub2-editenv - set menu_auto_hide=1 || true
 # System Settings opens as a window of fixed size like on a Mac, not maximized.
 gsettings set org.gnome.Settings window-state "(900, 680, false)" 2>/dev/null || true
+# Tray icons get the theme's menu-bar spacing (compact mode forces 10px padding).
+gsettings set org.gnome.shell.extensions.appindicator compact-mode-enabled false 2>/dev/null || true

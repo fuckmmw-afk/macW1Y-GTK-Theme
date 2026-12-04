@@ -805,3 +805,34 @@ StEntry.search-entry {
 .macw1y-osd-seg { width: 9px; height: 7px; background-color: rgba(255, 255, 255, 0.16); }
 .macw1y-osd-seg:checked { background-color: rgba(255, 255, 255, 0.85); }
 
+
+/* ---------------- Menu bar status items, macOS spacing ----------------
+   macOS keeps ~16px between menu extras and draws every glyph ~16-17px in
+   one weight; GNOME pads each icon twice (button + icon), ~30px apart. */
+#panel .panel-button {
+  -natural-hpadding: 8px;
+  -minimum-hpadding: 4px;
+}
+#panel .panel-button .system-status-icon {
+  padding: 0;
+  margin: 0;
+}
+#panel .macw1y-icon-button .system-status-icon,
+#panel .panel-button .system-status-icon.macw1y-cc-icon {
+  icon-size: 17px;
+}
+#panel .panel-button.clock-display .clock {
+  padding: 0;
+}
+#panel .appindicator-icon {
+  icon-size: 16px;
+}
+#panel .macw1y-battery .macw1y-battery-icon {
+  icon-size: 27px;
+}
+#panel .macw1y-battery .power-status StLabel {
+  padding-right: 5px;
+}
+#panel .clock-display {
+  -natural-hpadding: 9px;
+}

@@ -119,7 +119,7 @@ class MacW1YBatteryButton extends PanelMenu.Button {
         this.menu.connect('open-state-changed', (m, open) => {
             if (open) {
                 const pct = this._ind._percentageLabel?.text ?? '';
-                const icon = this._ind._indicator?.icon_name ?? '';
+                const icon = this._ind._indicator?._macw1yName ?? this._ind._indicator?.icon_name ?? '';
                 const charging = /charging|charged/.test(icon);
                 this._header.label.text = `Аккумулятор ${pct}`;
                 this._state.label.text = `Источник питания: ${charging ? 'адаптер питания' : 'аккумулятор'}`;
@@ -504,6 +504,7 @@ export class MacMenuBar {
             this._r.push(() => qs._system.set_child_above_sibling(qs._system._percentageLabel, qs._system._indicator));
         }
         place(battery);
+        this._step('battery glyph', () => this._macBatteryGlyph(qs._system));
 
         // Wi-Fi / network
         if (qs._network) {
@@ -519,7 +520,7 @@ export class MacMenuBar {
         }
 
         // Spotlight
-        const spot = new IconButton('Spotlight', new Gio.ThemedIcon({name: 'system-search-symbolic'}), () => {
+        const spot = new IconButton('Spotlight', this._gicon('search-symbolic.svg'), () => {
             if (Main.panel._macw1ySpotlight) {
                 Main.panel._macw1ySpotlight.toggle();
             } else if (Main.overview.visible) {
@@ -596,17 +597,71 @@ export class MacMenuBar {
         });
     }
 
+    // macOS battery: wide pill with the charge level and a bolt while charging,
+    // drawn from bundled glyphs (icons/battery/battery-NNN[-charging]).
+    _macBatteryGlyph(sys) {
+        const icon = sys._indicator;
+        const label = sys._percentageLabel;
+        if (!icon)
+            return;
+        icon.add_style_class_name('macw1y-battery-icon');
+        const fix = () => {
+            const name = icon.gicon?.to_string?.() ?? icon.icon_name ?? '';
+            if (name.startsWith('battery')) {
+                icon._macw1yName = name;
+                icon._macw1yFile = null;
+            }
+            const orig = icon._macw1yName ?? '';
+            if (!orig)
+                return;
+            let pct = parseInt((label?.text ?? '').replace(/\D/g, ''), 10);
+            if (isNaN(pct)) {
+                const m = orig.match(/level-(\d+)/);
+                pct = m ? +m[1] : (orig.includes('full') ? 100 : 50);
+            }
+            const lvl = Math.max(0, Math.min(100, Math.round(pct / 5) * 5));
+            const chg = /charging|charged/.test(orig) ? '-charging' : '';
+            const file = `battery/battery-${String(lvl).padStart(3, '0')}${chg}-symbolic.svg`;
+            if (icon._macw1yFile !== file) {
+                icon._macw1yFile = file;
+                icon.gicon = this._gicon(file);
+            }
+        };
+        icon.connectObject('notify::gicon', fix, 'notify::icon-name', fix, this);
+        label?.connectObject('notify::text', fix, this);
+        fix();
+        this._r.push(() => {
+            icon.disconnectObject(this);
+            label?.disconnectObject(this);
+            icon.remove_style_class_name('macw1y-battery-icon');
+            const orig = icon._macw1yName;
+            delete icon._macw1yName;
+            delete icon._macw1yFile;
+            if (orig)
+                icon.icon_name = orig;
+        });
+    }
+
     _openNetwork(qs) {
         const toggles = qs._network?.quickSettingsItems ?? [];
         const wifi = toggles.find(t => t.constructor?.name === 'NMWirelessToggle' && t.visible) ??
             toggles.find(t => t.visible && t.menu);
-        qs.menu.open(true);
-        if (wifi?.menu) {
-            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
-                wifi.menu.open(true);
-                return GLib.SOURCE_REMOVE;
-            });
+        if (qs.menu.isOpen) {
+            qs.menu.close(true);
+            return;
         }
+        qs.menu.open(false);
+        if (!wifi?.menu)
+            return;
+        // The grid only accepts a submenu once its own open transition has
+        // settled; asking earlier is silently ignored.
+        let tries = 0;
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
+            if (!qs.menu.isOpen)
+                return GLib.SOURCE_REMOVE;
+            wifi.menu.open(true);
+            return wifi.menu.isOpen || ++tries > 8 ? GLib.SOURCE_REMOVE : GLib.SOURCE_CONTINUE;
+        });
     }
 
     // ------------------------------------------------ Control Center contents
@@ -630,6 +685,14 @@ export class MacMenuBar {
         rename(qs._nightLight?.quickSettingsItems, 'Night Shift');
         rename(qs._doNotDisturb?.quickSettingsItems, 'Фокусирование');
         rename(qs._darkMode?.quickSettingsItems, 'Тёмный режим');
+        // Focus uses the macOS moon instead of GNOME's crossed-out bell
+        for (const t of qs._doNotDisturb?.quickSettingsItems ?? []) {
+            const old = t.gicon;
+            t.gicon = this._gicon('focus-symbolic.svg');
+            this._r.push(() => {
+                t.gicon = old;
+            });
+        }
         // Slider modules with headings: "Дисплей", "Звук"
         const heading = (slider, text) => {
             if (!slider)
