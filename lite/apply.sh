@@ -174,4 +174,6 @@ mkdir -p "$HOME/.config/environment.d"
 cat > "$HOME/.config/environment.d/90-macw1y-frames.conf" <<'CONF'
 # macW1Y Lite: Qt apps run under XWayland so they get the macOS traffic lights.
 QT_QPA_PLATFORM=xcb;wayland
+# LibreOffice through its GTK3 backend: light macOS look with traffic lights.
+SAL_USE_VCLPLUGIN=gtk3
 CONF
